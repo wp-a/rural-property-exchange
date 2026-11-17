@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { buildServer } from '../src/index.js';
+
+async function reqJson(baseUrl: string, method: string, path: string, body?: unknown) {
+  const res = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json();
+  return { status: res.status, data };
+}
+
+test('Rural Property & Relocation Exchange Platform E2E Workflow', async () => {
+  const { server, db, wss } = buildServer(':memory:');
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const addr = server.address() as { port: number };
+  const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+  try {
+    // 1. 门户与统计总览
+    const overview = await reqJson(baseUrl, 'GET', '/api/portal/overview');
+    assert.equal(overview.status, 200);
+    assert.ok(overview.data.listings.length >= 5);
+    assert.ok(overview.data.analytics.categoryRanking.length >= 3);
+
+    // 2. GIS 权属边界冲突检测: 与东泉村01号宗地重叠应被精准拦截报警 (第61项)
+    const overlapGeo = {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [117.247, 36.643],
+          [117.251, 36.643],
+          [117.251, 36.646],
+          [117.247, 36.646],
+          [117.247, 36.643],
+        ],
+      ],
+    };
+    const conflictRes = await reqJson(baseUrl, 'POST', '/api/gis/check-conflict', { geojson: overlapGeo });
+    assert.equal(conflictRes.status, 200);
+    assert.equal(conflictRes.data.hasConflict, true);
+    assert.ok(conflictRes.data.conflicts[0].overlapSqm > 100);
+
+    // 3. 实时电子竞拍与最后3分钟自动顺延引擎 (第12/21/65项)
+    const bidRes = await reqJson(baseUrl, 'POST', '/api/listings/L-2026-102/bid', {
+      userId: 'u_buyer_1',
+      userName: '绿源现代农业合作社（竞买人）',
+      amount: 2520000,
+    });
+    assert.equal(bidRes.status, 201);
+    assert.equal(bidRes.data.currentPrice, 2520000);
+    assert.equal(bidRes.data.bid.extendedSeconds, 180);
+
+    // 4. 确认成交 -> 生成GIS坐标合同 -> 加盖政务电子签章并签发防伪《电子交易鉴证书》 (第32/34/53/70项)
+    const closeRes = await reqJson(baseUrl, 'POST', '/api/listings/L-2026-102/close-deal', {
+      buyerId: 'u_buyer_1',
+      dealPrice: 2520000,
+    });
+    assert.equal(closeRes.status, 200);
+    assert.ok(closeRes.data.contractId);
+
+    const sealRes = await reqJson(baseUrl, 'POST', `/api/contracts/${closeRes.data.contractId}/seal-and-settle`, {
+      sealCode: 'SEAL_EXCHANGE',
+      paymentVoucher: 'BANK-20261118-9901',
+    });
+    assert.equal(sealRes.status, 200);
+    assert.ok(sealRes.data.certNo);
+
+    const verifyRes = await reqJson(baseUrl, 'GET', `/api/certificates/verify/${encodeURIComponent(sealRes.data.certNo)}`);
+    assert.equal(verifyRes.status, 200);
+    assert.equal(verifyRes.data.verified, true);
+
+    // 5. 回建房小程序容缺受理 -> 补正 -> 村初审 -> 区复审 -> 市终审 -> 公示 -> 签发鉴证书 (第45-60项)
+    const relocCreate = await reqJson(baseUrl, 'POST', '/api/relocation/cases', {
+      applicantId: 'u_farmer_1',
+      applicantName: '赵有才',
+      buyerName: '赵大鹏（本村集体成员）',
+      submitChannel: 'miniprogram',
+      regionName: '历城区',
+      villageName: '彩石街道西泉村',
+      houseAddress: '安置苑5号楼1-302室',
+      areaSqm: 125,
+      dealAmount: 950000,
+      materials: ['id_card', 'relocation_agreement', 'planning_permit'], // 缺非核心项 quality_report
+      allowTolerance: true,
+    });
+    assert.equal(relocCreate.status, 201);
+    assert.equal(relocCreate.data.isTolerance, 1);
+    const rcId = relocCreate.data.id;
+
+    await reqJson(baseUrl, 'POST', `/api/relocation/cases/${rcId}/advance`, { action: 'approve', actorName: '村委初审员' });
+    await reqJson(baseUrl, 'POST', `/api/relocation/cases/${rcId}/advance`, { action: 'approve', actorName: '区级复审员' });
+    const cityAdv = await reqJson(baseUrl, 'POST', `/api/relocation/cases/${rcId}/advance`, { action: 'approve', actorName: '市级终审员' });
+    assert.equal(cityAdv.data.nextStage, 'publicity');
+
+    // 未补正容缺材料前签发应被拦截
+    const prematureCert = await reqJson(baseUrl, 'POST', `/api/relocation/cases/${rcId}/advance`, { action: 'approve' });
+    assert.equal(prematureCert.status, 400);
+
+    // 补正后成功签发《回建房交易鉴证书》
+    await reqJson(baseUrl, 'POST', `/api/relocation/cases/${rcId}/supplement`);
+    const finalCert = await reqJson(baseUrl, 'POST', `/api/relocation/cases/${rcId}/advance`, {
+      action: 'approve',
+      deliveryMode: 'self_print',
+    });
+    assert.equal(finalCert.status, 200);
+    assert.equal(finalCert.data.nextStage, 'certificated');
+    assert.ok(finalCert.data.certNo);
+
+    // 6. 智能材料管家12类场景核验 (第69-70项)
+    const aiCheck = await reqJson(baseUrl, 'POST', '/api/ai-butler/check-materials', {
+      scenarioCode: 'forest_right',
+      submittedKeys: ['id_card', 'forest_cert'],
+    });
+    assert.equal(aiCheck.status, 200);
+    assert.equal(aiCheck.data.verdict, 'reject');
+    assert.ok(aiCheck.data.missingCritical.length >= 2);
+  } finally {
+    wss.close();
+    await new Promise<void>((resolve) => (server as http.Server).close(() => resolve()));
+    db.close();
+  }
+});

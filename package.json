@@ -1,0 +1,13 @@
+{
+  "name": "rural-property-exchange",
+  "version": "1.0.0",
+  "private": true,
+  "description": "智慧农村产权与回建房交易鉴证平台 (覆盖7大子系统/71项服务模块)",
+  "scripts": {
+    "dev:server": "pnpm --filter @rpe/server dev",
+    "dev:web": "pnpm --filter @rpe/web dev",
+    "build": "pnpm --filter @rpe/web build && pnpm --filter @rpe/server build",
+    "start": "pnpm --filter @rpe/server start",
+    "test": "pnpm --filter @rpe/server test"
+  }
+}
