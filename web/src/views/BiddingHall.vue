@@ -18,10 +18,22 @@ const stopWarning = ref('');
 const nowTick = ref(Date.now());
 const active3d = ref<any | null>(null);
 
+const aiAdvising = ref(false);
+const aiAdvice = ref<any | null>(null);
+
 let timer: any = null;
 let offWs: (() => void) | null = null;
 
 const myEnrollment = computed(() => enrollments.value.find((e) => e.user_id === sessionState.currentUser.id));
+
+const unitPerMuYear = computed(() => {
+  if (!detail.value) return '0.00';
+  return (
+    Number(detail.value.current_price) /
+    Math.max(0.1, Number(detail.value.area_mu)) /
+    Math.max(1, Number(detail.value.lease_years))
+  ).toFixed(2);
+});
 
 const remainText = computed(() => {
   if (!detail.value) return '--:--:--';
@@ -47,6 +59,19 @@ async function loadDetail(id: string) {
   bids.value = data.bids || [];
   enrollments.value = data.enrollments || [];
   customBid.value = Number(data.listing.current_price) + Number(data.listing.bid_step);
+}
+
+async function askSub2ApiAdvisor() {
+  if (!detail.value) return;
+  aiAdvising.value = true;
+  try {
+    aiAdvice.value = await apiPost(`/api/listings/${detail.value.id}/ai-advisor`);
+    showToast(`Sub2API 竞价博弈精算完成（${aiAdvice.value.latencyMs}ms）`);
+  } catch (err: any) {
+    showToast(err.message);
+  } finally {
+    aiAdvising.value = false;
+  }
 }
 
 async function enrollAndFreezeDeposit() {
@@ -102,6 +127,7 @@ watch(
   (val) => {
     if (val) {
       selectedId.value = String(val);
+      aiAdvice.value = null;
       loadDetail(selectedId.value);
     }
   }
@@ -126,7 +152,6 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="space-y-5">
-    <!-- 顶部竞拍标的切换器 -->
     <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2 text-sm">
         <span class="font-bold text-slate-900">⚡ 实时电子竞价与动态博弈看板：</span>
@@ -140,11 +165,25 @@ onBeforeUnmount(() => {
           </option>
         </select>
       </div>
-      <div class="text-xs text-slate-500">支持毫秒级 WebSocket 同步、保证金实时核验、最后 180 秒延时竞价与止价预警</div>
+      <button
+        @click="askSub2ApiAdvisor"
+        :disabled="aiAdvising"
+        class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-700 to-purple-700 text-white text-xs font-bold hover:opacity-95 disabled:opacity-50"
+      >
+        {{ aiAdvising ? '🧠 稳定不降智精算中...' : '🧠 Sub2API 竞价博弈与止价精算参谋' }}
+      </button>
+    </div>
+
+    <!-- Sub2API 实时竞价博弈精算研判面板 -->
+    <div v-if="aiAdvice" class="bg-slate-900 text-slate-100 rounded-2xl p-4 border border-indigo-400/40 shadow-lg space-y-2 text-xs">
+      <div class="flex flex-wrap justify-between items-center text-[11px] text-emerald-300 font-mono border-b border-slate-700 pb-1.5">
+        <span>🤖 Sub2API 竞价博弈参谋（{{ aiAdvice.groupName }} · {{ aiAdvice.model }}）</span>
+        <span>耗时 {{ aiAdvice.latencyMs }}ms · ReqID:{{ aiAdvice.requestId?.slice(0, 12) }}</span>
+      </div>
+      <div class="whitespace-pre-wrap leading-relaxed">{{ aiAdvice.text }}</div>
     </div>
 
     <div v-if="detail" class="grid lg:grid-cols-3 gap-5">
-      <!-- 左侧: 实时竞拍主控台 -->
       <div class="lg:col-span-2 space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div class="flex flex-wrap justify-between items-start gap-3">
@@ -158,7 +197,6 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <!-- 止价风险预警条 (第65项) -->
           <div v-if="stopWarning" class="p-3 rounded-xl bg-red-50 border border-red-300 text-red-700 text-xs font-semibold">
             🚨 动态博弈止价预警：{{ stopWarning }}
           </div>
@@ -167,6 +205,7 @@ onBeforeUnmount(() => {
             <div>
               <div class="text-xs text-slate-500">当前最高报价</div>
               <div class="text-2xl font-extrabold text-red-600 mt-0.5">¥{{ Number(detail.current_price).toLocaleString() }}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">折合 ¥{{ unitPerMuYear }}/亩/年</div>
             </div>
             <div>
               <div class="text-xs text-slate-500">起始挂牌价 / 加价幅度</div>
@@ -184,7 +223,6 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <!-- 保证金资格校验与一键加价操作面板 -->
           <div class="p-4 rounded-xl border border-blue-100 bg-blue-50/50 space-y-3">
             <div class="flex flex-wrap justify-between items-center gap-2 text-xs">
               <div>
@@ -234,11 +272,9 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <!-- GIS 实时标的定位地图 -->
         <GisMapPanel :listings="[detail]" height-class="h-[290px]" @open3d="active3d = detail" />
       </div>
 
-      <!-- 右侧: 实时竞价阶梯流水与关联要件 -->
       <div class="space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <h3 class="font-bold text-sm text-slate-900 mb-3">📈 实时竞价博弈出价记录（{{ bids.length }} 次）</h3>

@@ -10,10 +10,10 @@ const listings = ref<any[]>([]);
 const parcels = ref<any[]>([]);
 const contracts = ref<any[]>([]);
 const certificates = ref<any[]>([]);
+const adminEnrollments = ref<any[]>([]);
 const activeCert = ref<any | null>(null);
 const selectedSeal = ref('SEAL_EXCHANGE');
 
-// GIS 冲突核验演示: 默认给出一组与 P-2026-001 重叠的坐标以直观演示第61项红框拦截!
 const gisForm = reactive({
   title: '彩石街道新申报流转果园地块',
   category: '农村土地经营权',
@@ -48,11 +48,35 @@ const pubForm = reactive({
 });
 
 async function loadAdminData() {
-  const [ov, ct, ce] = await Promise.all([apiGet('/api/portal/overview'), apiGet('/api/contracts'), apiGet('/api/certificates')]);
+  const [ov, ct, ce, enr] = await Promise.all([
+    apiGet('/api/portal/overview'),
+    apiGet('/api/contracts'),
+    apiGet('/api/certificates'),
+    apiGet('/api/admin/enrollments'),
+  ]);
   listings.value = ov.listings || [];
   parcels.value = ov.parcels || [];
   contracts.value = ct.contracts || [];
   certificates.value = ce.certificates || [];
+  adminEnrollments.value = enr.enrollments || [];
+}
+
+async function auditEnrollment(id: string, auditStatus: 'approved' | 'rejected') {
+  await apiPost(`/api/enrollments/${id}/audit`, { auditStatus });
+  showToast(`报名记录 ${id} 已更新为：${auditStatus}`);
+  await loadAdminData();
+}
+
+async function freezeDepositAdmin(id: string) {
+  await apiPost(`/api/enrollments/${id}/pay-deposit`, { voucherNo: `BANK-AUDIT-${Date.now().toString().slice(-5)}` });
+  showToast('已确认线下打款凭证并冻结激活竞买资格');
+  await loadAdminData();
+}
+
+async function refundDepositAdmin(id: string) {
+  await apiPost(`/api/enrollments/${id}/refund-deposit`);
+  showToast('已完成未中标保证金原路清算退还');
+  await loadAdminData();
 }
 
 async function runGisConflictCheck() {
@@ -61,6 +85,12 @@ async function runGisConflictCheck() {
   } catch (err: any) {
     showToast(err.message);
   }
+}
+
+function onPolygonDrawn(geoStr: string) {
+  gisForm.geojsonText = geoStr;
+  showToast('已根据卫星地图手绘打桩生成 CGCS2000 宗地多边形，正在执行冲突核验...');
+  runGisConflictCheck();
 }
 
 function loadNonConflictPreset() {
@@ -129,10 +159,10 @@ onMounted(() => {
       <div class="flex flex-wrap gap-2">
         <button
           v-for="t in [
-            { key: 'audit', label: '🚨 保证金红框预警 & 报名审核 (第31/33/36项)' },
-            { key: 'contracts', label: '🔏 合同电子签章、资金清算与鉴证签发 (第32/34-37/42项)' },
-            { key: 'gis', label: '📐 GIS数据维护 & 权属重叠冲突检测 (第38/61项)' },
-            { key: 'publish', label: '📤 项目发布与预挂牌/权限分级 (第29-30/39-41项)' },
+            { key: 'audit', label: '🚨 保证金红框预警 & 报名审核台 (第31/33/36项)' },
+            { key: 'contracts', label: '🔏 合同电子签章、清算与鉴证签发 (第32/34-37/42项)' },
+            { key: 'gis', label: '📐 卫星图手绘圈地 & GIS重叠冲突检测 (第38/61项)' },
+            { key: 'publish', label: '📤 项目发布与权限分级 (第29-30/39-41项)' },
           ]"
           :key="t.key"
           @click="tab = t.key as any"
@@ -151,22 +181,66 @@ onMounted(() => {
       </a>
     </div>
 
-    <!-- 1. 保证金异常地图红框提醒与项目管理 -->
-    <div v-if="tab === 'audit'" class="grid lg:grid-cols-3 gap-5">
-      <div class="lg:col-span-2 space-y-2">
+    <!-- 1. 保证金异常地图红框提醒与报名审核闭环操作台 -->
+    <div v-if="tab === 'audit'" class="grid lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-7 space-y-2">
         <div class="text-xs text-red-600 font-semibold bg-red-50 border border-red-200 px-3 py-2 rounded-lg">
-          ⚠ 地图红框虚线高亮：系统已自动识别临近截止时间仍存在【未缴纳保证金】报名单的项目（第33项）
+          ⚠ 地图红框虚线高亮：自动识别临近截止时间仍存在【未缴纳保证金】报名单的项目（第33项）
         </div>
-        <GisMapPanel :listings="listings" :highlight-unpaid-alert="true" height-class="h-[380px]" />
+        <GisMapPanel :listings="listings" :highlight-unpaid-alert="true" height-class="h-[410px]" />
       </div>
-      <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-        <h3 class="font-bold text-sm text-slate-900">保证金追踪与一键清算退还</h3>
-        <div v-for="l in listings" :key="l.id" class="p-3 rounded-lg border text-xs space-y-1.5" :class="l.unpaid_deposit_count > 0 ? 'border-red-400 bg-red-50/40' : 'bg-slate-50'">
-          <div class="flex justify-between font-bold">
-            <span class="text-slate-900 line-clamp-1">{{ l.title }}</span>
-            <span v-if="l.unpaid_deposit_count > 0" class="text-red-600 shrink-0">未缴 {{ l.unpaid_deposit_count }} 笔</span>
+
+      <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+        <h3 class="font-bold text-sm text-slate-900">报名资格审核与保证金确认/原路退还台账（{{ adminEnrollments.length }} 笔）</h3>
+        <div class="space-y-2.5 max-h-[410px] overflow-y-auto pr-1">
+          <div
+            v-for="e in adminEnrollments"
+            :key="e.id"
+            :class="e.deposit_status === 'unpaid' ? 'border-red-300 bg-red-50/40' : 'border-slate-200 bg-slate-50'"
+            class="p-3 rounded-xl border text-xs space-y-1.5"
+          >
+            <div class="flex justify-between items-start gap-2">
+              <div class="font-bold text-slate-900">{{ e.user_name }}</div>
+              <span
+                :class="{
+                  'bg-red-100 text-red-700': e.deposit_status === 'unpaid',
+                  'bg-emerald-100 text-emerald-700': e.deposit_status === 'frozen' || e.deposit_status === 'converted',
+                  'bg-slate-200 text-slate-700': e.deposit_status === 'refunded',
+                }"
+                class="px-2 py-0.5 rounded font-bold shrink-0"
+              >
+                保证金：{{ e.deposit_status }}
+              </span>
+            </div>
+            <div class="text-slate-600 line-clamp-1">项目：[{{ e.listing_code }}] {{ e.listing_title }}</div>
+            <div class="flex justify-between text-slate-500">
+              <span>金额：<b>¥{{ Number(e.deposit_amount).toLocaleString() }}</b></span>
+              <span>资格审核：<b>{{ e.audit_status }}</b></span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button
+                v-if="e.audit_status === 'pending'"
+                @click="auditEnrollment(e.id, 'approved')"
+                class="px-2.5 py-1 bg-gov-600 text-white rounded hover:bg-gov-700 font-medium"
+              >
+                ✔ 审核通过
+              </button>
+              <button
+                v-if="e.deposit_status === 'unpaid'"
+                @click="freezeDepositAdmin(e.id)"
+                class="px-2.5 py-1 bg-amber-600 text-white rounded hover:bg-amber-700 font-medium"
+              >
+                💳 核验凭证并冻结激活
+              </button>
+              <button
+                v-if="e.deposit_status === 'frozen'"
+                @click="refundDepositAdmin(e.id)"
+                class="px-2.5 py-1 border border-slate-300 bg-white text-slate-700 rounded hover:bg-slate-100 font-medium"
+              >
+                ↩ 原路退还保证金
+              </button>
+            </div>
           </div>
-          <div class="text-slate-500">保证金标准：¥{{ Number(l.deposit_amount).toLocaleString() }} ｜ 已报名：{{ l.enroll_count }} 家</div>
         </div>
       </div>
     </div>
@@ -211,43 +285,50 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- 3. GIS 数据维护与空间权属重叠检测演示 -->
-    <div v-if="tab === 'gis'" class="grid lg:grid-cols-2 gap-5">
-      <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-3 text-xs">
-        <div class="flex justify-between items-center">
-          <h3 class="font-bold text-sm text-slate-900">📐 上传/维护宗地 GeoJSON 坐标并执行拓扑重叠检测</h3>
-          <button @click="loadNonConflictPreset" class="text-gov-600 underline font-medium">填入无冲突合规坐标示例</button>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <input v-model="gisForm.title" placeholder="地块名称" class="px-3 py-2 border rounded-lg" />
-          <input v-model="gisForm.villageName" placeholder="所属镇村" class="px-3 py-2 border rounded-lg" />
-        </div>
-        <textarea v-model="gisForm.geojsonText" rows="9" class="w-full font-mono text-[11px] p-3 border rounded-lg bg-slate-900 text-emerald-300"></textarea>
-        <div class="flex gap-2">
-          <button @click="runGisConflictCheck" class="px-4 py-2 bg-gov-600 text-white font-semibold rounded-lg hover:bg-gov-700">
-            🔍 运行 GIS 权属边界冲突检测
-          </button>
-          <button @click="saveNewParcel" class="px-4 py-2 bg-emerald-600 text-white font-semibold rounded-lg hover:bg-emerald-700">
-            核验入库建档
-          </button>
-        </div>
+    <!-- 3. 卫星图手绘圈地测亩 + 空间权属重叠检测演示 -->
+    <div v-if="tab === 'gis'" class="space-y-4">
+      <div class="bg-blue-50 border border-blue-200 text-gov-800 px-4 py-2.5 rounded-xl text-xs font-medium">
+        💡 操作方式：点击地图左上角 <b>【✏️ 地图手绘圈地打桩】</b> 在遥感影像上点选 3 个以上拐点即可自动测亩并检测是否压占存量宗地；也可直接粘贴 GeoJSON 坐标核验。
       </div>
+      <GisMapPanel :parcels="parcels" :enable-draw="true" height-class="h-[340px]" @polygon-drawn="onPolygonDrawn" />
 
-      <div v-if="gisCheckResult" class="bg-white rounded-xl border border-slate-200 p-5 space-y-4 text-xs">
-        <div
-          :class="gisCheckResult.hasConflict ? 'bg-red-50 border-red-300 text-red-800' : 'bg-emerald-50 border-emerald-300 text-emerald-800'"
-          class="p-3.5 rounded-xl border font-semibold"
-        >
-          {{ gisCheckResult.hasConflict ? '🚨 ' : '✅ ' }}{{ gisCheckResult.message }}
+      <div class="grid lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-3 text-xs">
+          <div class="flex justify-between items-center">
+            <h3 class="font-bold text-sm text-slate-900">📐 宗地 CGCS2000 边界坐标维护</h3>
+            <button @click="loadNonConflictPreset" class="text-gov-600 underline font-medium">填入无冲突合规坐标示例</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input v-model="gisForm.title" placeholder="地块名称" class="px-3 py-2 border rounded-lg" />
+            <input v-model="gisForm.villageName" placeholder="所属镇村" class="px-3 py-2 border rounded-lg" />
+          </div>
+          <textarea v-model="gisForm.geojsonText" rows="7" class="w-full font-mono text-[11px] p-3 border rounded-lg bg-slate-900 text-emerald-300"></textarea>
+          <div class="flex gap-2">
+            <button @click="runGisConflictCheck" class="px-4 py-2 bg-gov-600 text-white font-semibold rounded-lg hover:bg-gov-700">
+              🔍 运行 GIS 权属边界冲突检测
+            </button>
+            <button @click="saveNewParcel" class="px-4 py-2 bg-emerald-600 text-white font-semibold rounded-lg hover:bg-emerald-700">
+              核验入库建档
+            </button>
+          </div>
         </div>
-        <div class="grid grid-cols-2 gap-4 items-center">
-          <div v-html="gisCheckResult.boundarySvg" class="border rounded-lg overflow-hidden"></div>
-          <div class="space-y-2">
-            <div>空间测算面积：<b class="text-base text-gov-600">{{ gisCheckResult.areaMu }} 亩</b>（{{ gisCheckResult.areaSqm }} ㎡）</div>
-            <div>质心坐标：{{ gisCheckResult.center?.join(', ') }}</div>
-            <div v-for="c in gisCheckResult.conflicts" :key="c.parcelId" class="p-2 rounded bg-red-50 border border-red-200 text-red-700">
-              冲突宗地：<b>{{ c.title }}</b>（{{ c.certNo }}）<br />
-              重叠面积：<b>{{ c.overlapSqm }} ㎡（{{ c.overlapMu }} 亩）</b>
+
+        <div v-if="gisCheckResult" class="bg-white rounded-xl border border-slate-200 p-5 space-y-4 text-xs">
+          <div
+            :class="gisCheckResult.hasConflict ? 'bg-red-50 border-red-300 text-red-800' : 'bg-emerald-50 border-emerald-300 text-emerald-800'"
+            class="p-3.5 rounded-xl border font-semibold"
+          >
+            {{ gisCheckResult.hasConflict ? '🚨 ' : '✅ ' }}{{ gisCheckResult.message }}
+          </div>
+          <div class="grid grid-cols-2 gap-4 items-center">
+            <div v-html="gisCheckResult.boundarySvg" class="border rounded-lg overflow-hidden"></div>
+            <div class="space-y-2">
+              <div>空间测算面积：<b class="text-base text-gov-600">{{ gisCheckResult.areaMu }} 亩</b>（{{ gisCheckResult.areaSqm }} ㎡）</div>
+              <div>质心坐标：{{ gisCheckResult.center?.join(', ') }}</div>
+              <div v-for="c in gisCheckResult.conflicts" :key="c.parcelId" class="p-2 rounded bg-red-50 border border-red-200 text-red-700">
+                冲突宗地：<b>{{ c.title }}</b>（{{ c.certNo }}）<br />
+                重叠面积：<b>{{ c.overlapSqm }} ㎡（{{ c.overlapMu }} 亩）</b>
+              </div>
             </div>
           </div>
         </div>

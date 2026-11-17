@@ -4,6 +4,7 @@ import * as echarts from 'echarts';
 import { apiGet } from '../api/client';
 import GisMapPanel from '../components/GisMapPanel.vue';
 
+const containerEl = ref<HTMLElement | null>(null);
 const analytics = ref<any>({ regionStats: [], categoryRanking: [], modeStats: [], totalVolume: 0, totalAreaMu: 0, certificateCount: 0, relocationCount: 0 });
 const listings = ref<any[]>([]);
 const regionChartEl = ref<HTMLElement | null>(null);
@@ -11,6 +12,19 @@ const modeChartEl = ref<HTMLElement | null>(null);
 
 let c1: echarts.ECharts | null = null;
 let c2: echarts.ECharts | null = null;
+
+function handleResize() {
+  c1?.resize();
+  c2?.resize();
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement && containerEl.value) {
+    containerEl.value.requestFullscreen?.();
+  } else {
+    document.exitFullscreen?.();
+  }
+}
 
 async function initDashboard() {
   const data = await apiGet('/api/portal/overview');
@@ -74,31 +88,42 @@ async function initDashboard() {
   }
 }
 
-onMounted(() => initDashboard());
+onMounted(() => {
+  initDashboard();
+  window.addEventListener('resize', handleResize);
+});
 onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize);
   c1?.dispose();
   c2?.dispose();
 });
 </script>
 
 <template>
-  <div class="bg-slate-950 text-slate-100 rounded-2xl p-5 border border-cyan-500/30 shadow-2xl space-y-5">
-    <div class="flex flex-wrap justify-between items-center border-b border-cyan-500/20 pb-3">
+  <div ref="containerEl" class="bg-slate-950 text-slate-100 rounded-2xl p-5 border border-cyan-500/30 shadow-2xl space-y-5 overflow-y-auto">
+    <div class="flex flex-wrap justify-between items-center border-b border-cyan-500/20 pb-3 gap-3">
       <div>
         <div class="text-[11px] text-cyan-400 tracking-widest uppercase">RURAL PROPERTY & GIS DIGITAL COMMAND CENTER</div>
         <h2 class="text-xl md:text-2xl font-extrabold bg-gradient-to-r from-cyan-300 via-white to-blue-300 bg-clip-text text-transparent">
           全域农村产权流转与回建房鉴证 GIS 智慧交易大屏
         </h2>
       </div>
-      <a
-        href="/api/reports/ledger.csv"
-        class="px-3.5 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs font-semibold hover:bg-cyan-500/30"
-      >
-        📊 导出全域动态统计台账
-      </a>
+      <div class="flex gap-2">
+        <button
+          @click="toggleFullscreen"
+          class="px-3.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold hover:bg-slate-700"
+        >
+          ⛶ 沉浸大屏全屏切换
+        </button>
+        <a
+          href="/api/reports/ledger.csv"
+          class="px-3.5 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs font-semibold hover:bg-cyan-500/30"
+        >
+          📊 导出全域动态统计台账
+        </a>
+      </div>
     </div>
 
-    <!-- 核心KPI指标带 -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-slate-900/90 border border-cyan-500/25 p-4 rounded-xl">
         <div class="text-xs text-slate-400">全域挂牌与竞拍总额</div>

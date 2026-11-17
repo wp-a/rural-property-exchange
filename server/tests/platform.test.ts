@@ -118,6 +118,16 @@ test('Rural Property & Relocation Exchange Platform E2E Workflow', async () => {
     assert.equal(aiCheck.status, 200);
     assert.equal(aiCheck.data.verdict, 'reject');
     assert.ok(aiCheck.data.missingCritical.length >= 2);
+
+    // 7. Sub2API 稳定不降智分组状态与管理后台报名台账接口核验
+    const sub2Status = await reqJson(baseUrl, 'GET', '/api/sub2api/status');
+    assert.equal(sub2Status.status, 200);
+    assert.equal(sub2Status.data.activeGroupName, 'ChatGPT-Pro 【稳定不降智通道】');
+    assert.ok(Array.isArray(sub2Status.data.groups) && sub2Status.data.groups.length === 2);
+
+    const adminEnr = await reqJson(baseUrl, 'GET', '/api/admin/enrollments');
+    assert.equal(adminEnr.status, 200);
+    assert.ok(adminEnr.data.enrollments.length >= 3);
   } finally {
     wss.close();
     await new Promise<void>((resolve) => (server as http.Server).close(() => resolve()));

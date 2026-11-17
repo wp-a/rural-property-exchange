@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { computeAreaMu, detectSpatialConflicts, parsePolygon, renderParcelBoundarySvg } from '../services/gisService.js';
 import { auditScenarioMaterials, generateSmartContractHtml, GOV_SEAL_SYSTEMS, TWELVE_SCENARIOS } from '../services/aiButler.js';
 import { buildCertificatePayload, summarizeCoords } from '../services/certService.js';
+import { createSub2ApiRouter } from './sub2apiRoutes.js';
 
 export type WsBroadcaster = (event: string, payload: unknown) => void;
 
@@ -13,6 +14,7 @@ function uid(prefix: string): string {
 
 export function createApiRouter(db: DatabaseSync, broadcast: WsBroadcaster): Router {
   const router = Router();
+  router.use(createSub2ApiRouter(db));
 
   function notify(userId: string, category: string, title: string, content: string) {
     const id = uid('NTF');
@@ -423,6 +425,18 @@ export function createApiRouter(db: DatabaseSync, broadcast: WsBroadcaster): Rou
   });
 
   // 交易工作台审核报名 & 保证金缴纳/退还 (第9/31/33/36项)
+  router.get('/admin/enrollments', (_req: Request, res: Response) => {
+    const rows = db
+      .prepare(
+        `SELECT e.*, l.code as listing_code, l.title as listing_title, l.region_name, l.deposit_deadline
+         FROM enrollments e
+         JOIN listings l ON l.id = e.listing_id
+         ORDER BY CASE WHEN e.deposit_status = 'unpaid' THEN 0 ELSE 1 END, e.created_at DESC`
+      )
+      .all();
+    res.json({ enrollments: rows });
+  });
+
   router.post('/enrollments/:id/audit', (req: Request, res: Response) => {
     const { auditStatus } = req.body || {}; // approved | rejected
     const enr = db.prepare('SELECT * FROM enrollments WHERE id = ?').get(String(req.params.id)) as any;

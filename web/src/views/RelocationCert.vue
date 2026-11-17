@@ -8,6 +8,8 @@ const cases = ref<any[]>([]);
 const disputes = ref<any[]>([]);
 const certificates = ref<any[]>([]);
 const activeCert = ref<any | null>(null);
+const aiOpinions = reactive<Record<string, any>>({});
+const aiLoadingId = ref('');
 
 const form = reactive({
   submitChannel: 'miniprogram' as 'miniprogram' | 'web',
@@ -36,6 +38,19 @@ async function loadCases() {
   cases.value = rcRes.cases || [];
   disputes.value = rcRes.disputes || [];
   certificates.value = certRes.certificates || [];
+}
+
+async function generateCaseAiOpinion(item: any) {
+  aiLoadingId.value = item.id;
+  try {
+    const res = await apiPost(`/api/relocation/cases/${item.id}/ai-opinion`);
+    aiOpinions[item.id] = res;
+    showToast(`Sub2API 已生成《联审核查与调解意见》（${res.latencyMs}ms）`);
+  } catch (err: any) {
+    showToast(err.message);
+  } finally {
+    aiLoadingId.value = '';
+  }
 }
 
 async function submitCase() {
@@ -109,7 +124,6 @@ onMounted(() => loadCases());
 
 <template>
   <div class="grid lg:grid-cols-12 gap-5">
-    <!-- 左侧: 小程序 / 网站双渠道申报模拟器 (第45-46/56项) -->
     <div class="lg:col-span-4 space-y-4">
       <div class="bg-slate-900 text-white rounded-[28px] p-4 shadow-xl border-4 border-slate-700">
         <div class="flex justify-between items-center text-[11px] text-slate-300 pb-2 border-b border-slate-700 mb-3">
@@ -161,13 +175,17 @@ onMounted(() => loadCases());
 
           <div class="space-y-1 pt-1">
             <div class="font-semibold text-slate-700">勾选本次上传材料（可测试容缺受理）：</div>
-            <label v-for="doc in [
-              { k: 'id_card', n: '★ 双方身份证及集体成员证明(必交)' },
-              { k: 'relocation_agreement', n: '★ 拆迁安置协议及选房单(必交)' },
-              { k: 'planning_permit', n: '★ 建设规划许可证(必交·市终审联网核验)' },
-              { k: 'quality_report', n: '○ 第三方房屋工程质量报告(可容缺后补)' },
-              { k: 'trade_contract_draft', n: '○ 转让合同扫描件(可容缺后补)' },
-            ]" :key="doc.k" class="flex items-center gap-1.5 text-[11px]">
+            <label
+              v-for="doc in [
+                { k: 'id_card', n: '★ 双方身份证及集体成员证明(必交)' },
+                { k: 'relocation_agreement', n: '★ 拆迁安置协议及选房单(必交)' },
+                { k: 'planning_permit', n: '★ 建设规划许可证(必交·市终审联网核验)' },
+                { k: 'quality_report', n: '○ 第三方房屋工程质量报告(可容缺后补)' },
+                { k: 'trade_contract_draft', n: '○ 转让合同扫描件(可容缺后补)' },
+              ]"
+              :key="doc.k"
+              class="flex items-center gap-1.5 text-[11px]"
+            >
               <input type="checkbox" :value="doc.k" v-model="form.materials" />
               <span>{{ doc.n }}</span>
             </label>
@@ -184,7 +202,6 @@ onMounted(() => loadCases());
         </div>
       </div>
 
-      <!-- 村委会电子公告栏实时大屏模拟 (第51项) -->
       <div class="bg-red-950 text-amber-200 rounded-2xl p-4 border-2 border-amber-500/60 shadow space-y-2">
         <div class="flex justify-between items-center border-b border-amber-500/30 pb-1.5">
           <span class="font-bold text-sm">📺 村委会电子公告栏同步推送屏</span>
@@ -202,7 +219,6 @@ onMounted(() => loadCases());
       </div>
     </div>
 
-    <!-- 右侧: 村初审-区复审-市终审全生命周期督办与调解仲裁台 (第47-61项) -->
     <div class="lg:col-span-8 space-y-4">
       <div v-for="c in cases" :key="c.id" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
         <div class="flex flex-wrap justify-between items-start gap-2">
@@ -215,12 +231,8 @@ onMounted(() => loadCases());
               <span :class="stageMap[c.current_stage]?.cls" class="px-2.5 py-0.5 rounded-full font-bold">
                 {{ stageMap[c.current_stage]?.label || c.current_stage }}
               </span>
-              <span v-if="c.is_tolerance" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">
-                ⏳ 容缺受理待补正
-              </span>
-              <span v-if="c.sla_warned" class="px-2 py-0.5 rounded bg-red-600 text-white font-bold animate-pulse">
-                🚨 超15工作日限时督办预警
-              </span>
+              <span v-if="c.is_tolerance" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">⏳ 容缺受理待补正</span>
+              <span v-if="c.sla_warned" class="px-2 py-0.5 rounded bg-red-600 text-white font-bold animate-pulse">🚨 超15工作日限时督办预警</span>
             </div>
             <h3 class="font-bold text-base text-slate-900 mt-1.5">
               {{ c.region_name }}{{ c.village_name }} · {{ c.house_address }}（{{ c.area_sqm }}㎡ / ¥{{ Number(c.deal_amount).toLocaleString() }}）
@@ -231,6 +243,13 @@ onMounted(() => loadCases());
           </div>
 
           <div class="flex flex-wrap gap-1.5 text-xs">
+            <button
+              @click="generateCaseAiOpinion(c)"
+              :disabled="aiLoadingId === c.id"
+              class="px-3 py-1.5 bg-indigo-700 text-white rounded-lg hover:bg-indigo-800 font-semibold disabled:opacity-50"
+            >
+              {{ aiLoadingId === c.id ? 'AI起草中...' : '🤖 AI联审/调解意见' }}
+            </button>
             <button
               v-if="c.is_tolerance"
               @click="supplementCase(c)"
@@ -262,7 +281,15 @@ onMounted(() => loadCases());
           </div>
         </div>
 
-        <!-- 五步审批进度条与自然资源局/质检外部接口核验灯 -->
+        <!-- Sub2API 生成的三级联审及调解法律意见书 -->
+        <div v-if="aiOpinions[c.id]" class="p-3.5 rounded-xl bg-slate-900 text-slate-100 text-xs space-y-1.5">
+          <div class="flex justify-between text-[10px] text-emerald-300 font-mono border-b border-slate-700 pb-1">
+            <span>Sub2API 联审与调解文书（{{ aiOpinions[c.id].groupName }} · {{ aiOpinions[c.id].model }}）</span>
+            <span>{{ aiOpinions[c.id].latencyMs }}ms · ReqID:{{ aiOpinions[c.id].requestId?.slice(0, 10) }}</span>
+          </div>
+          <div class="whitespace-pre-wrap leading-relaxed">{{ aiOpinions[c.id].text }}</div>
+        </div>
+
         <div class="grid grid-cols-5 gap-1.5 text-[11px] text-center pt-1">
           <div
             v-for="(label, idx) in ['1.村级初审', '2.区级复审', '3.市级联网终审', '4.双端7日公示', '5.鉴证书归档']"
@@ -275,8 +302,16 @@ onMounted(() => loadCases());
         </div>
 
         <div class="flex flex-wrap gap-3 text-[11px] bg-slate-50 px-3 py-2 rounded-lg border">
-          <span>🌐 自然资源局土地性质/规划许可接口：<b :class="c.natural_res_check === 'passed' ? 'text-emerald-600' : 'text-slate-500'">{{ c.natural_res_check === 'passed' ? '已自动核验合规' : '待市终审自动核验' }}</b></span>
-          <span>🏗 第三方机构工程质量检测直传：<b :class="c.quality_report_check === 'passed' ? 'text-emerald-600' : 'text-amber-600'">{{ c.quality_report_check === 'passed' ? '质量合格已归档' : '待核验/容缺补交' }}</b></span>
+          <span
+            >🌐 自然资源局土地性质/规划许可接口：<b :class="c.natural_res_check === 'passed' ? 'text-emerald-600' : 'text-slate-500'">{{
+              c.natural_res_check === 'passed' ? '已自动核验合规' : '待市终审自动核验'
+            }}</b></span
+          >
+          <span
+            >🏗 第三方机构工程质量检测直传：<b :class="c.quality_report_check === 'passed' ? 'text-emerald-600' : 'text-amber-600'">{{
+              c.quality_report_check === 'passed' ? '质量合格已归档' : '待核验/容缺补交'
+            }}</b></span
+          >
         </div>
 
         <div class="text-xs space-y-1 border-t pt-2">
@@ -287,7 +322,6 @@ onMounted(() => loadCases());
         </div>
       </div>
 
-      <!-- 争议分级处置：乡镇调解委员会在线调解 & 区级仲裁庭一键对接 (第52/57/58项) -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
         <h3 class="font-bold text-sm text-slate-900">⚖️ 公示异议与争议分级处置中心（乡镇在线调解 → 区级仲裁庭一键移送）</h3>
         <div v-for="d in disputes" :key="d.id" class="p-3.5 rounded-xl border bg-amber-50/40 text-xs space-y-2">
@@ -300,7 +334,10 @@ onMounted(() => loadCases());
             <span class="px-2 py-0.5 rounded bg-white border font-semibold">状态：{{ d.status }}</span>
           </div>
           <div class="text-slate-700">异议事由：{{ d.reason }}</div>
-          <div class="text-slate-500">处置进展：{{ d.mediation_note }} <span v-if="d.arbitration_dock_no" class="text-purple-700 font-bold">（仲裁立案号：{{ d.arbitration_dock_no }}）</span></div>
+          <div class="text-slate-500">
+            处置进展：{{ d.mediation_note }}
+            <span v-if="d.arbitration_dock_no" class="text-purple-700 font-bold">（仲裁立案号：{{ d.arbitration_dock_no }}）</span>
+          </div>
           <div v-if="d.status === 'open'" class="flex gap-2 pt-1">
             <button @click="resolveDispute(d, 'mediate_close')" class="px-3 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 font-semibold">
               🤝 记录乡镇在线调解达成并结案

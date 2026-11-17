@@ -3,6 +3,18 @@ import vue from '@vitejs/plugin-vue';
 
 export default defineConfig({
   plugins: [vue()],
+  build: {
+    chunkSizeWarningLimit: 750,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vue-vendor': ['vue', 'vue-router'],
+          'gis-vendor': ['leaflet'],
+          'chart-vendor': ['echarts'],
+        },
+      },
+    },
+  },
   server: {
     port: 5186,
     proxy: {

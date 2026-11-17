@@ -8,19 +8,25 @@ const props = defineProps<{
   serviceCenters?: any[];
   highlightUnpaidAlert?: boolean;
   heightClass?: string;
+  enableDraw?: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: 'selectListing', item: any): void;
   (e: 'open3d', item: any): void;
   (e: 'quickEnroll', item: any): void;
+  (e: 'polygonDrawn', geojsonStr: string): void;
 }>();
 
 const mapEl = ref<HTMLElement | null>(null);
 const baseMode = ref<'vec' | 'sat'>('sat');
+const isDrawing = ref(false);
+const drawPoints = ref<Array<[number, number]>>([]);
+
 let map: L.Map | null = null;
 let tileLayer: L.TileLayer | null = null;
 let geoGroup: L.LayerGroup | null = null;
+let drawGroup: L.LayerGroup | null = null;
 
 const TILE_URLS = {
   sat: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -43,6 +49,63 @@ function categoryColor(cat: string, unpaidWarning: boolean) {
   if (cat.includes('宅') || cat.includes('回建房')) return '#f59e0b';
   if (cat.includes('集体')) return '#8b5cf6';
   return '#3b82f6';
+}
+
+function renderDrawPreview() {
+  if (!drawGroup) return;
+  drawGroup.clearLayers();
+  if (drawPoints.value.length === 0) return;
+
+  drawPoints.value.forEach(([lng, lat], idx) => {
+    const stake = L.divIcon({
+      className: 'stake-pin',
+      html: `<div style="background:#f97316;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:999px;border:1.5px solid #fff;">J${idx + 1}</div>`,
+      iconSize: [26, 18],
+      iconAnchor: [13, 9],
+    });
+    L.marker([lat, lng], { icon: stake }).addTo(drawGroup!);
+  });
+
+  if (drawPoints.value.length >= 2) {
+    const latlngs = drawPoints.value.map(([lng, lat]) => [lat, lng] as [number, number]);
+    if (drawPoints.value.length >= 3) {
+      L.polygon(latlngs, { color: '#f97316', weight: 2.5, fillColor: '#fb923c', fillOpacity: 0.35, dashArray: '5, 4' }).addTo(drawGroup);
+    } else {
+      L.polyline(latlngs, { color: '#f97316', weight: 2.5, dashArray: '5, 4' }).addTo(drawGroup);
+    }
+  }
+}
+
+function startDraw() {
+  isDrawing.value = true;
+  drawPoints.value = [];
+  renderDrawPreview();
+}
+
+function finishDraw() {
+  if (drawPoints.value.length < 3) {
+    isDrawing.value = false;
+    drawPoints.value = [];
+    renderDrawPreview();
+    return;
+  }
+  const closed = [...drawPoints.value, drawPoints.value[0]];
+  const geo = JSON.stringify(
+    {
+      type: 'Polygon',
+      coordinates: [closed],
+    },
+    null,
+    2
+  );
+  isDrawing.value = false;
+  emit('polygonDrawn', geo);
+}
+
+function clearDraw() {
+  isDrawing.value = false;
+  drawPoints.value = [];
+  renderDrawPreview();
 }
 
 function renderOverlays() {
@@ -106,7 +169,9 @@ function renderOverlays() {
       });
 
       layer.bindPopup(popupDiv);
-      layer.on('click', () => emit('selectListing', item));
+      layer.on('click', () => {
+        if (!isDrawing.value) emit('selectListing', item);
+      });
       layer.addTo(geoGroup);
 
       if (item.center_lat && item.center_lng) {
@@ -156,8 +221,15 @@ onMounted(() => {
   if (!mapEl.value) return;
   map = L.map(mapEl.value, { zoomControl: true }).setView([36.63, 117.26], 10);
   geoGroup = L.layerGroup().addTo(map);
+  drawGroup = L.layerGroup().addTo(map);
   setTiles();
   renderOverlays();
+
+  map.on('click', (e: L.LeafletMouseEvent) => {
+    if (!isDrawing.value) return;
+    drawPoints.value.push([Number(e.latlng.lng.toFixed(6)), Number(e.latlng.lat.toFixed(6))]);
+    renderDrawPreview();
+  });
 });
 
 watch(baseMode, () => setTiles());
@@ -175,7 +247,26 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="relative rounded-xl overflow-hidden border border-slate-200 shadow-sm bg-slate-900">
-    <div ref="mapEl" :class="heightClass || 'h-[430px]'" class="w-full z-0"></div>
+    <div ref="mapEl" :class="[heightClass || 'h-[430px]', isDrawing ? 'cursor-crosshair' : '']" class="w-full z-0"></div>
+
+    <!-- 手绘圈地工具栏 -->
+    <div v-if="enableDraw" class="absolute top-3 left-12 z-[500] flex items-center gap-1.5 bg-white/95 backdrop-blur rounded-lg shadow border border-slate-200 p-1 text-xs">
+      <button
+        v-if="!isDrawing"
+        @click="startDraw"
+        class="px-2.5 py-1 rounded bg-orange-600 text-white font-semibold hover:bg-orange-700"
+      >
+        ✏️ 地图手绘圈地打桩
+      </button>
+      <template v-else>
+        <span class="px-2 text-orange-700 font-semibold">点击地图落桩（已选 {{ drawPoints.length }} 点）</span>
+        <button @click="finishDraw" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700">
+          ✔ 闭合生成坐标并核验冲突
+        </button>
+        <button @click="clearDraw" class="px-2 py-1 rounded bg-slate-200 text-slate-700 hover:bg-slate-300">取消</button>
+      </template>
+    </div>
+
     <div class="absolute top-3 right-3 z-[500] flex bg-white/95 backdrop-blur rounded-lg shadow border border-slate-200 p-1 text-xs">
       <button
         @click="baseMode = 'sat'"
