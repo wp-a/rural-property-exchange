@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { Search, MapPin, Box, ArrowUpRight, ChevronRight, SlidersHorizontal, X } from 'lucide-vue-next';
+import { Search, MapPin, Box, ArrowUpRight, ChevronRight, SlidersHorizontal, Eye, X } from 'lucide-vue-next';
 import { apiGet, apiPost } from '../api/client';
 import { sessionState, showToast, refreshWorkbenchSummary } from '../stores/session';
 import GisMapPanel from '../components/GisMapPanel.vue';
 import Parcel3DModal from '../components/Parcel3DModal.vue';
+import AnimatedNumber from '../components/AnimatedNumber.vue';
+import ListingQuickLook from '../components/ListingQuickLook.vue';
 
 const router = useRouter();
 const listings = ref<any[]>([]);
@@ -14,6 +16,7 @@ const serviceCenters = ref<any[]>([]);
 const analytics = ref<any>({ categoryRanking: [], regionStats: [], totalVolume: 0, totalAreaMu: 0, certificateCount: 0, relocationCount: 0 });
 const active3dParcel = ref<any | null>(null);
 const activeArticle = ref<any | null>(null);
+const quickLookListing = ref<any | null>(null);
 const focusCoords = ref<[number, number] | null>(null);
 const selectedCardId = ref<string>('');
 
@@ -116,12 +119,12 @@ onMounted(() => fetchOverview());
       </div>
     </div>
 
-    <!-- Cupertino Bento Metrics -->
+    <!-- Cupertino Bento Metrics with Spring Number Counters -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="apple-card p-5">
         <div class="text-[12px] text-[#86868B] font-medium">在库挂牌与成交总额</div>
         <div class="text-[28px] font-semibold tracking-tight text-[#1D1D1F] tabular-nums mt-1.5">
-          ¥{{ (analytics.totalVolume / 10000).toFixed(1) }}<span class="text-base font-normal text-[#6E6E73] ml-1">万</span>
+          <AnimatedNumber :value="analytics.totalVolume / 10000" :decimals="1" prefix="¥" /><span class="text-base font-normal text-[#6E6E73] ml-1">万</span>
         </div>
         <div class="text-[11.5px] text-[#86868B] mt-1">覆盖 {{ analytics.regionStats?.length || 0 }} 个涉农区县</div>
       </div>
@@ -129,7 +132,7 @@ onMounted(() => fetchOverview());
       <div class="apple-card p-5">
         <div class="text-[12px] text-[#86868B] font-medium">空间确权流转规模</div>
         <div class="text-[28px] font-semibold tracking-tight text-[#1D1D1F] tabular-nums mt-1.5">
-          {{ analytics.totalAreaMu }}<span class="text-base font-normal text-[#6E6E73] ml-1">亩</span>
+          <AnimatedNumber :value="analytics.totalAreaMu" :decimals="1" /><span class="text-base font-normal text-[#6E6E73] ml-1">亩</span>
         </div>
         <div class="text-[11.5px] text-[#1D8348] mt-1">CGCS2000 矢量宗地已核验</div>
       </div>
@@ -140,7 +143,7 @@ onMounted(() => fetchOverview());
           <ArrowUpRight class="w-4 h-4 text-[#86868B]" />
         </div>
         <div class="text-[28px] font-semibold tracking-tight text-[#1D1D1F] tabular-nums mt-1.5">
-          {{ analytics.certificateCount }}<span class="text-base font-normal text-[#6E6E73] ml-1">份</span>
+          <AnimatedNumber :value="analytics.certificateCount" :decimals="0" /><span class="text-base font-normal text-[#6E6E73] ml-1">份</span>
         </div>
         <div class="text-[11.5px] text-[#86868B] mt-1">支持扫码核验与抵押他项登记</div>
       </div>
@@ -151,7 +154,7 @@ onMounted(() => fetchOverview());
           <ArrowUpRight class="w-4 h-4 text-[#86868B]" />
         </div>
         <div class="text-[28px] font-semibold tracking-tight text-[#1D1D1F] tabular-nums mt-1.5">
-          {{ analytics.relocationCount }}<span class="text-base font-normal text-[#6E6E73] ml-1">件</span>
+          <AnimatedNumber :value="analytics.relocationCount" :decimals="0" /><span class="text-base font-normal text-[#6E6E73] ml-1">件</span>
         </div>
         <div class="text-[11.5px] text-[#0071E3] mt-1">村初审 · 区复审 · 市终审闭环</div>
       </div>
@@ -266,13 +269,13 @@ onMounted(() => fetchOverview());
                 ¥{{ Number(item.current_price).toLocaleString() }}
               </div>
             </div>
-            <div class="flex items-center gap-2" @click.stop>
-              <button @click="locateOnMap(item)" class="apple-btn-secondary px-3 py-1.5 text-xs" title="在地图上定位">
-                <MapPin class="w-3.5 h-3.5 text-[#6E6E73]" />
+            <div class="flex items-center gap-1.5" @click.stop>
+              <button @click="quickLookListing = item" class="apple-btn-secondary px-3 py-1.5 text-xs" title="侧栏快速预览">
+                <Eye class="w-3.5 h-3.5 text-[#6E6E73]" />
+                <span>速览</span>
               </button>
               <button @click="active3dParcel = item" class="apple-btn-secondary px-3 py-1.5 text-xs">
                 <Box class="w-3.5 h-3.5 text-[#6E6E73]" />
-                <span>三维</span>
               </button>
               <button @click="router.push(`/bidding/${item.id}`)" class="apple-btn-primary px-3.5 py-1.5 text-xs">
                 <span>{{ item.status === 'bidding' ? '参与竞价' : '查看详情' }}</span>
@@ -338,6 +341,12 @@ onMounted(() => fetchOverview());
     </div>
 
     <Parcel3DModal :parcel="active3dParcel" @close="active3dParcel = null" />
+    <ListingQuickLook
+      :listing="quickLookListing"
+      @close="quickLookListing = null"
+      @open3d="(it) => { quickLookListing = null; active3dParcel = it; }"
+      @enter-hall="(it) => { quickLookListing = null; router.push(`/bidding/${it.id}`); }"
+    />
 
     <!-- Reader Modal -->
     <Transition name="fade">

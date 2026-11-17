@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import L from 'leaflet';
-import { PenTool, Check, X } from 'lucide-vue-next';
+import { PenTool, Check, X, Compass } from 'lucide-vue-next';
 
 const props = defineProps<{
   listings?: any[];
@@ -29,22 +29,51 @@ const drawPoints = ref<Array<[number, number]>>([]);
 
 let map: L.Map | null = null;
 let tileLayer: L.TileLayer | null = null;
+let labelLayer: L.TileLayer | null = null;
 let geoGroup: L.LayerGroup | null = null;
 let drawGroup: L.LayerGroup | null = null;
 let hasFittedInitial = false;
 
 const TILE_URLS = {
   sat: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-  vec: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  satLabels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+  vec: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
 };
+
+// 实时球面近似多边形面积测算(亩)，让手绘落桩时60fps实时跳动显示亩数
+const liveDrawnMu = computed(() => {
+  const pts = drawPoints.value;
+  if (pts.length < 3) return '0.0';
+  let areaDeg = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[(i + 1) % pts.length];
+    areaDeg += x1 * y2 - x2 * y1;
+  }
+  const latRad = (pts[0][1] * Math.PI) / 180;
+  const sqm = (Math.abs(areaDeg) / 2) * 111319.5 * 111319.5 * Math.cos(latRad);
+  return (sqm / 666.6667).toFixed(1);
+});
 
 function setTiles() {
   if (!map) return;
   if (tileLayer) map.removeLayer(tileLayer);
+  if (labelLayer) {
+    map.removeLayer(labelLayer);
+    labelLayer = null;
+  }
   tileLayer = L.tileLayer(TILE_URLS[baseMode.value], {
-    maxZoom: 18,
+    maxZoom: 19,
     attribution: 'CGCS2000 Spatial Service',
   }).addTo(map);
+  if (baseMode.value === 'sat') {
+    labelLayer = L.tileLayer(TILE_URLS.satLabels, { maxZoom: 19, opacity: 0.85 }).addTo(map);
+  }
+}
+
+function resetFullView() {
+  hasFittedInitial = false;
+  renderOverlays();
 }
 
 function categoryColor(cat: string, unpaidWarning: boolean) {
@@ -295,7 +324,10 @@ onBeforeUnmount(() => {
         <span>手绘宗地边界</span>
       </button>
       <template v-else>
-        <span class="px-2.5 text-[#1D1D1F] font-medium tabular-nums">已落桩 {{ drawPoints.length }} 点</span>
+        <span class="px-2.5 text-[#1D1D1F] font-medium tabular-nums">
+          已落桩 {{ drawPoints.length }} 点
+          <template v-if="drawPoints.length >= 3"> · 约 {{ liveDrawnMu }} 亩</template>
+        </span>
         <button
           @click="finishDraw"
           class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#0071E3] text-white font-medium hover:bg-[#0077ED] transition"
@@ -331,6 +363,13 @@ onBeforeUnmount(() => {
         class="px-3 py-1 rounded-full font-medium transition-all"
       >
         热力图层
+      </button>
+      <button
+        @click="resetFullView"
+        title="复位全域视角"
+        class="px-2.5 py-1 rounded-full text-[#6E6E73] hover:text-[#1D1D1F] transition-all flex items-center"
+      >
+        <Compass class="w-3.5 h-3.5" />
       </button>
     </div>
 

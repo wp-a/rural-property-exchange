@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import * as echarts from 'echarts';
+import * as echarts from 'echarts/core';
+import { BarChart, PieChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
 import { Maximize2, Download } from 'lucide-vue-next';
 import { apiGet } from '../api/client';
 import GisMapPanel from '../components/GisMapPanel.vue';
+
+echarts.use([BarChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
 
 const containerEl = ref<HTMLElement | null>(null);
 const analytics = ref<any>({ regionStats: [], categoryRanking: [], modeStats: [], totalVolume: 0, totalAreaMu: 0, certificateCount: 0, relocationCount: 0 });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { Box, ShieldCheck, Plus, Upload } from 'lucide-vue-next';
 import { apiGet, apiPost } from '../api/client';
 import { sessionState, showToast, refreshWorkbenchSummary } from '../stores/session';
@@ -94,6 +94,10 @@ async function applyMortgageLoan() {
   await loadAll();
 }
 
+watch(
+  () => sessionState.currentUser.id,
+  () => loadAll()
+);
 onMounted(() => loadAll());
 </script>
 

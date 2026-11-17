@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue';
 import { Download, Check, ShieldCheck, AlertCircle, Plus, Search, Clock } from 'lucide-vue-next';
 import { apiGet, apiPost } from '../api/client';
-import { showToast, refreshWorkbenchSummary } from '../stores/session';
+import { showToast, refreshWorkbenchSummary, sessionState, switchRoleUser } from '../stores/session';
 import GisMapPanel from '../components/GisMapPanel.vue';
 import CertificateModal from '../components/CertificateModal.vue';
 
@@ -209,6 +209,19 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
+    <!-- 角色权限智能感知提示条 (第40-41项) -->
+    <div
+      v-if="sessionState.currentUser.role === 'user'"
+      class="apple-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 bg-[#FFF4E5]/70 border-[#FF9F0A]/25 text-xs"
+    >
+      <span class="text-[#B45309] font-medium">
+        当前登录角色为「普通交易主体（{{ sessionState.currentUser.name }}）」，按权限分级规则仅可浏览，审批与清算操作需审核员/管理员权限。
+      </span>
+      <button @click="switchRoleUser('u_city_admin')" class="apple-btn-dark py-1.5 px-3.5 text-xs">
+        一键切换为市级管理员操作
+      </button>
+    </div>
+
     <div class="flex flex-wrap justify-between items-center gap-4">
       <div>
         <h1 class="text-2xl font-semibold tracking-tight text-[#1D1D1F]">交易管理与监管中枢</h1>

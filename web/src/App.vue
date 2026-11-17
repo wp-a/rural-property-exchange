@@ -266,10 +266,31 @@ onBeforeUnmount(() => {
       </div>
     </Transition>
 
-    <!-- Main Content -->
-    <main class="flex-1 max-w-[1380px] w-full mx-auto px-5 py-7">
-      <router-view />
+    <!-- Main Content with Apple Spring Route Transition -->
+    <main class="flex-1 max-w-[1380px] w-full mx-auto px-5 pt-7 pb-24 md:pb-10">
+      <router-view v-slot="{ Component }">
+        <Transition name="page" mode="out-in">
+          <component :is="Component" />
+        </Transition>
+      </router-view>
     </main>
+
+    <!-- Mobile iOS Translucent Floating Dock -->
+    <nav class="no-print md:hidden fixed bottom-3 inset-x-3 z-[850] apple-glass rounded-full border border-black/[0.08] shadow-[0_10px_32px_rgba(0,0,0,0.12)] px-2 py-1.5 flex justify-around">
+      <button
+        v-for="item in navItems.slice(0, 5)"
+        :key="item.path"
+        @click="router.push(item.path)"
+        :class="
+          (item.path === '/' ? route.path === '/' : route.path.startsWith('/' + item.path.split('/')[1]))
+            ? 'bg-[#1D1D1F] text-white font-medium'
+            : 'text-[#6E6E73]'
+        "
+        class="px-3 py-1.5 rounded-full text-[11.5px] transition"
+      >
+        {{ item.label.slice(0, 4) }}
+      </button>
+    </nav>
 
     <Sub2ApiHubDrawer
       :open="showSub2ApiHub"

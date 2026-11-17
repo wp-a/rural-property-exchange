@@ -41,6 +41,23 @@ const premiumRate = computed(() => {
   return (((Number(customBid.value || detail.value.current_price) - Number(detail.value.start_price)) / Number(detail.value.start_price)) * 100).toFixed(1);
 });
 
+const bidCurvePath = computed(() => {
+  if (!detail.value) return '';
+  const asc = bids.value.slice().reverse().map((b) => Number(b.amount));
+  const series = [Number(detail.value.start_price), ...asc];
+  if (series.length < 2) series.push(Number(detail.value.current_price));
+  const min = Math.min(...series) * 0.99;
+  const max = Math.max(...series) * 1.008;
+  const span = Math.max(1, max - min);
+  return series
+    .map((v, i) => {
+      const x = 8 + (i / Math.max(1, series.length - 1)) * 284;
+      const y = 62 - ((v - min) / span) * 50;
+      return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+});
+
 const remainText = computed(() => {
   if (!detail.value) return '--:--:--';
   const diff = Math.max(0, new Date(detail.value.auction_end_time).getTime() - nowTick.value);
@@ -314,8 +331,13 @@ onBeforeUnmount(() => {
       <div class="lg:col-span-4 space-y-6">
         <div class="apple-card p-6 space-y-4">
           <div class="flex justify-between items-center">
-            <h3 class="font-semibold text-[15px] text-[#1D1D1F]">竞价记录</h3>
+            <h3 class="font-semibold text-[15px] text-[#1D1D1F]">竞价记录与阶梯走势</h3>
             <span class="text-xs text-[#86868B] tabular-nums">共 {{ bids.length }} 次出价</span>
+          </div>
+          <div class="p-3 rounded-2xl bg-[#F5F5F7]">
+            <svg viewBox="0 0 300 70" class="w-full h-16">
+              <path :d="bidCurvePath" fill="none" stroke="#0071E3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </div>
           <div class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
             <div
