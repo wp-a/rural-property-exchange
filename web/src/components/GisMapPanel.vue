@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import L from 'leaflet';
+import { PenTool, Check, X } from 'lucide-vue-next';
 
 const props = defineProps<{
   listings?: any[];
@@ -9,6 +10,8 @@ const props = defineProps<{
   highlightUnpaidAlert?: boolean;
   heightClass?: string;
   enableDraw?: boolean;
+  focusCoords?: [number, number] | null;
+  darkTheme?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -27,6 +30,7 @@ let map: L.Map | null = null;
 let tileLayer: L.TileLayer | null = null;
 let geoGroup: L.LayerGroup | null = null;
 let drawGroup: L.LayerGroup | null = null;
+let hasFittedInitial = false;
 
 const TILE_URLS = {
   sat: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -38,17 +42,17 @@ function setTiles() {
   if (tileLayer) map.removeLayer(tileLayer);
   tileLayer = L.tileLayer(TILE_URLS[baseMode.value], {
     maxZoom: 18,
-    attribution: baseMode.value === 'sat' ? '空间遥感影像底图 · CGCS2000' : '政务标准电子底图',
+    attribution: 'CGCS2000 Spatial Service',
   }).addTo(map);
 }
 
 function categoryColor(cat: string, unpaidWarning: boolean) {
-  if (unpaidWarning && props.highlightUnpaidAlert) return '#ef4444';
-  if (cat.includes('林')) return '#10b981';
-  if (cat.includes('水')) return '#06b6d4';
-  if (cat.includes('宅') || cat.includes('回建房')) return '#f59e0b';
-  if (cat.includes('集体')) return '#8b5cf6';
-  return '#3b82f6';
+  if (unpaidWarning && props.highlightUnpaidAlert) return '#ff3b30';
+  if (cat.includes('林')) return '#30d158';
+  if (cat.includes('水')) return '#32ade6';
+  if (cat.includes('宅') || cat.includes('回建房')) return '#ff9f0a';
+  if (cat.includes('集体')) return '#bf5af2';
+  return '#0071e3';
 }
 
 function renderDrawPreview() {
@@ -59,9 +63,9 @@ function renderDrawPreview() {
   drawPoints.value.forEach(([lng, lat], idx) => {
     const stake = L.divIcon({
       className: 'stake-pin',
-      html: `<div style="background:#f97316;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:999px;border:1.5px solid #fff;">J${idx + 1}</div>`,
-      iconSize: [26, 18],
-      iconAnchor: [13, 9],
+      html: `<div style="background:#1d1d1f;color:#fff;font-size:10px;font-weight:600;padding:2px 6px;border-radius:999px;border:1.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.25);">J${idx + 1}</div>`,
+      iconSize: [28, 20],
+      iconAnchor: [14, 10],
     });
     L.marker([lat, lng], { icon: stake }).addTo(drawGroup!);
   });
@@ -69,9 +73,9 @@ function renderDrawPreview() {
   if (drawPoints.value.length >= 2) {
     const latlngs = drawPoints.value.map(([lng, lat]) => [lat, lng] as [number, number]);
     if (drawPoints.value.length >= 3) {
-      L.polygon(latlngs, { color: '#f97316', weight: 2.5, fillColor: '#fb923c', fillOpacity: 0.35, dashArray: '5, 4' }).addTo(drawGroup);
+      L.polygon(latlngs, { color: '#0071e3', weight: 2.5, fillColor: '#0071e3', fillOpacity: 0.28, dashArray: '6, 4' }).addTo(drawGroup);
     } else {
-      L.polyline(latlngs, { color: '#f97316', weight: 2.5, dashArray: '5, 4' }).addTo(drawGroup);
+      L.polyline(latlngs, { color: '#0071e3', weight: 2.5, dashArray: '6, 4' }).addTo(drawGroup);
     }
   }
 }
@@ -84,20 +88,11 @@ function startDraw() {
 
 function finishDraw() {
   if (drawPoints.value.length < 3) {
-    isDrawing.value = false;
-    drawPoints.value = [];
-    renderDrawPreview();
+    clearDraw();
     return;
   }
   const closed = [...drawPoints.value, drawPoints.value[0]];
-  const geo = JSON.stringify(
-    {
-      type: 'Polygon',
-      coordinates: [closed],
-    },
-    null,
-    2
-  );
+  const geo = JSON.stringify({ type: 'Polygon', coordinates: [closed] }, null, 2);
   isDrawing.value = false;
   emit('polygonDrawn', geo);
 }
@@ -124,12 +119,19 @@ function renderOverlays() {
 
       const layer = L.geoJSON(poly as any, {
         style: {
-          color: hasUnpaid && props.highlightUnpaidAlert ? '#dc2626' : color,
-          weight: hasUnpaid && props.highlightUnpaidAlert ? 4 : 2.5,
+          color: hasUnpaid && props.highlightUnpaidAlert ? '#ff3b30' : color,
+          weight: hasUnpaid && props.highlightUnpaidAlert ? 3 : 2,
           dashArray: hasUnpaid && props.highlightUnpaidAlert ? '6, 4' : undefined,
           fillColor: color,
-          fillOpacity: 0.38,
+          fillOpacity: 0.32,
         },
+      });
+
+      layer.on('mouseover', () => {
+        (layer as any).setStyle?.({ fillOpacity: 0.55, weight: 3 });
+      });
+      layer.on('mouseout', () => {
+        (layer as any).setStyle?.({ fillOpacity: 0.32, weight: hasUnpaid && props.highlightUnpaidAlert ? 3 : 2 });
       });
 
       const priceStr = item.current_price
@@ -137,36 +139,32 @@ function renderOverlays() {
         : `估值 ¥${(Number(item.assessed_value || 0) / 10000).toFixed(1)} 万`;
 
       const popupDiv = document.createElement('div');
-      popupDiv.className = 'text-xs space-y-1.5 min-w-[230px]';
+      popupDiv.className = 'text-xs space-y-2 min-w-[235px] p-1 text-[#1d1d1f]';
       popupDiv.innerHTML = `
-        <div class="font-bold text-slate-900 text-sm">${item.title}</div>
-        <div class="text-slate-600">权证号：${item.cert_no || '已归档'}</div>
-        <div class="flex justify-between text-slate-700">
-          <span>品种：<b>${item.category}</b></span>
-          <span>面积：<b>${item.area_mu} 亩</b></span>
+        <div class="text-[10px] font-medium text-[#86868b] tracking-wide">${item.cert_no || '空间权属已备案'}</div>
+        <div class="font-semibold text-[13px] leading-snug text-[#1d1d1f]">${item.title}</div>
+        <div class="flex justify-between text-[12px] text-[#6e6e73] pt-0.5">
+          <span>${item.category}</span>
+          <span class="font-medium text-[#1d1d1f]">${item.area_mu} 亩</span>
         </div>
-        <div class="text-blue-700 font-semibold">当前报价/价值：${priceStr}</div>
+        <div class="text-[#0071e3] font-semibold text-[13px] tabular-nums">${priceStr}</div>
         ${
           hasUnpaid
-            ? '<div class="text-red-600 font-semibold bg-red-50 px-2 py-0.5 rounded">⚠ 预警：存在临近截止未缴保证金报名单</div>'
+            ? '<div class="text-[#ff3b30] text-[11px] font-medium bg-[#ff3b30]/10 px-2.5 py-1 rounded-lg">存在临近截止未缴保证金记录</div>'
             : ''
         }
-        <div class="flex gap-1.5 pt-1">
+        <div class="flex gap-2 pt-1">
           ${
             item.code
-              ? '<button data-act="enroll" class="px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700">快速报名/竞价</button>'
+              ? '<button data-act="enroll" class="flex-1 py-1.5 bg-[#0071e3] text-white rounded-full font-medium hover:bg-[#0077ed] transition">项目详情</button>'
               : ''
           }
-          <button data-act="3d" class="px-2 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700">3D地块模型</button>
+          <button data-act="3d" class="flex-1 py-1.5 bg-[#f5f5f7] text-[#1d1d1f] border border-black/10 rounded-full font-medium hover:bg-[#e8e8ed] transition">三维地形</button>
         </div>
       `;
 
-      popupDiv.querySelector('[data-act="enroll"]')?.addEventListener('click', () => {
-        emit('quickEnroll', item);
-      });
-      popupDiv.querySelector('[data-act="3d"]')?.addEventListener('click', () => {
-        emit('open3d', item);
-      });
+      popupDiv.querySelector('[data-act="enroll"]')?.addEventListener('click', () => emit('quickEnroll', item));
+      popupDiv.querySelector('[data-act="3d"]')?.addEventListener('click', () => emit('open3d', item));
 
       layer.bindPopup(popupDiv);
       layer.on('click', () => {
@@ -178,42 +176,48 @@ function renderOverlays() {
         boundsPts.push([Number(item.center_lat), Number(item.center_lng)]);
         const badge = L.divIcon({
           className: 'gis-pin-label',
-          html: `<div style="background:${color};color:#fff;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.35);border:1.5px solid #fff;">${item.region_name || ''} · ${item.area_mu}亩</div>`,
-          iconSize: [96, 22],
-          iconAnchor: [48, 11],
+          html: `<div style="background:rgba(29,29,31,0.82);backdrop-filter:blur(8px);color:#fff;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.22);display:inline-flex;align-items:center;gap:5px;">
+            <span style="width:7px;height:7px;border-radius:99px;background:${color};display:inline-block;"></span>
+            <span>${item.region_name || ''} · ${item.area_mu}亩</span>
+          </div>`,
+          iconSize: [108, 24],
+          iconAnchor: [54, 12],
         });
         const m = L.marker([Number(item.center_lat), Number(item.center_lng)], { icon: badge });
         m.bindPopup(popupDiv);
         m.addTo(geoGroup);
       }
     } catch {
-      // ignore invalid geojson
+      // ignore
     }
   }
 
   for (const sc of props.serviceCenters || []) {
     const icon = L.divIcon({
       className: 'sc-marker',
-      html: `<div style="background:#dc2626;color:#fff;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;white-space:nowrap;border:1px solid #fff;">🏛 ${sc.name.slice(0, 7)}</div>`,
-      iconSize: [90, 20],
+      html: `<div style="background:rgba(255,255,255,0.92);backdrop-filter:blur(8px);color:#1d1d1f;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:600;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,0.18);border:1px solid rgba(0,0,0,0.08);">${sc.name.slice(0, 7)}</div>`,
+      iconSize: [96, 22],
     });
     L.marker([sc.lat, sc.lng], { icon })
       .bindPopup(
-        `<div class="text-xs space-y-1">
-          <div class="font-bold text-red-700">${sc.name}（${sc.level}）</div>
-          <div>地址：${sc.address}</div>
-          <div>咨询电话：<b>${sc.phone}</b></div>
-          <div class="text-slate-500">${sc.work_hours}</div>
-          <a target="_blank" href="https://uri.amap.com/marker?position=${sc.lng},${sc.lat}&name=${encodeURIComponent(sc.name)}" class="inline-block mt-1 text-blue-600 underline">📍 一键开启地图导航 →</a>
+        `<div class="text-xs space-y-1.5 p-1 text-[#1d1d1f]">
+          <div class="text-[10px] text-[#86868b]">${sc.level}</div>
+          <div class="font-semibold text-[13px]">${sc.name}</div>
+          <div class="text-[#6e6e73]">${sc.address}</div>
+          <div class="tabular-nums font-medium">${sc.phone}</div>
+          <div class="text-[11px] text-[#86868b]">${sc.work_hours}</div>
+          <a target="_blank" href="https://uri.amap.com/marker?position=${sc.lng},${sc.lat}&name=${encodeURIComponent(sc.name)}" class="inline-block pt-1 text-[#0071e3] font-medium hover:underline">路线导航 ↗</a>
         </div>`
       )
       .addTo(geoGroup);
   }
 
-  if (boundsPts.length >= 2) {
+  if (!hasFittedInitial && boundsPts.length >= 2) {
     map.fitBounds(L.latLngBounds(boundsPts).pad(0.22));
-  } else if (boundsPts.length === 1) {
+    hasFittedInitial = true;
+  } else if (!hasFittedInitial && boundsPts.length === 1) {
     map.setView(boundsPts[0], 14);
+    hasFittedInitial = true;
   }
 }
 
@@ -233,6 +237,14 @@ onMounted(() => {
 });
 
 watch(baseMode, () => setTiles());
+watch(
+  () => props.focusCoords,
+  (coords) => {
+    if (coords && map) {
+      map.flyTo([coords[1], coords[0]], 14, { duration: 0.85 });
+    }
+  }
+);
 watch(() => [props.listings, props.parcels, props.serviceCenters, props.highlightUnpaidAlert], () => renderOverlays(), {
   deep: true,
 });
@@ -246,49 +258,65 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="relative rounded-xl overflow-hidden border border-slate-200 shadow-sm bg-slate-900">
-    <div ref="mapEl" :class="[heightClass || 'h-[430px]', isDrawing ? 'cursor-crosshair' : '']" class="w-full z-0"></div>
+  <div
+    class="relative rounded-[22px] overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.05)]"
+    :class="darkTheme ? 'border border-white/10 bg-[#141417]' : 'border border-black/[0.06] bg-[#E8E8ED]'"
+  >
+    <div ref="mapEl" :class="[heightClass || 'h-[440px]', isDrawing ? 'cursor-crosshair' : '']" class="w-full z-0"></div>
 
-    <!-- 手绘圈地工具栏 -->
-    <div v-if="enableDraw" class="absolute top-3 left-12 z-[500] flex items-center gap-1.5 bg-white/95 backdrop-blur rounded-lg shadow border border-slate-200 p-1 text-xs">
+    <!-- 手绘测亩浮层工具条 -->
+    <div
+      v-if="enableDraw"
+      class="absolute top-3.5 left-14 z-[500] flex items-center gap-1.5 bg-white/88 backdrop-blur-xl rounded-full shadow-[0_4px_16px_rgba(0,0,0,0.1)] border border-black/[0.06] px-2 py-1 text-xs"
+    >
       <button
         v-if="!isDrawing"
         @click="startDraw"
-        class="px-2.5 py-1 rounded bg-orange-600 text-white font-semibold hover:bg-orange-700"
+        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1D1D1F] text-white font-medium hover:bg-[#2C2C2E] transition"
       >
-        ✏️ 地图手绘圈地打桩
+        <PenTool class="w-3.5 h-3.5" />
+        <span>手绘宗地边界</span>
       </button>
       <template v-else>
-        <span class="px-2 text-orange-700 font-semibold">点击地图落桩（已选 {{ drawPoints.length }} 点）</span>
-        <button @click="finishDraw" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700">
-          ✔ 闭合生成坐标并核验冲突
+        <span class="px-2.5 text-[#1D1D1F] font-medium tabular-nums">已落桩 {{ drawPoints.length }} 点</span>
+        <button
+          @click="finishDraw"
+          class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#0071E3] text-white font-medium hover:bg-[#0077ED] transition"
+        >
+          <Check class="w-3.5 h-3.5" />
+          <span>闭合测算</span>
         </button>
-        <button @click="clearDraw" class="px-2 py-1 rounded bg-slate-200 text-slate-700 hover:bg-slate-300">取消</button>
+        <button @click="clearDraw" class="p-1 rounded-full hover:bg-black/5 text-[#6E6E73]">
+          <X class="w-3.5 h-3.5" />
+        </button>
       </template>
     </div>
 
-    <div class="absolute top-3 right-3 z-[500] flex bg-white/95 backdrop-blur rounded-lg shadow border border-slate-200 p-1 text-xs">
+    <!-- Apple Maps 风格图层分段切换器 -->
+    <div class="absolute top-3.5 right-3.5 z-[500] bg-white/88 backdrop-blur-xl rounded-full shadow-[0_4px_16px_rgba(0,0,0,0.1)] border border-black/[0.06] p-1 flex text-[12px]">
       <button
         @click="baseMode = 'sat'"
-        :class="baseMode === 'sat' ? 'bg-gov-600 text-white' : 'text-slate-700 hover:bg-slate-100'"
-        class="px-2.5 py-1 rounded font-medium transition"
+        :class="baseMode === 'sat' ? 'bg-[#1D1D1F] text-white shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+        class="px-3 py-1 rounded-full font-medium transition-all"
       >
-        卫星遥感影像
+        卫星影像
       </button>
       <button
         @click="baseMode = 'vec'"
-        :class="baseMode === 'vec' ? 'bg-gov-600 text-white' : 'text-slate-700 hover:bg-slate-100'"
-        class="px-2.5 py-1 rounded font-medium transition"
+        :class="baseMode === 'vec' ? 'bg-[#1D1D1F] text-white shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+        class="px-3 py-1 rounded-full font-medium transition-all"
       >
-        政务标准底图
+        标准地图
       </button>
     </div>
-    <div class="absolute bottom-3 left-3 z-[500] bg-slate-900/85 text-white text-[11px] px-3 py-1.5 rounded-lg flex flex-wrap gap-3 items-center backdrop-blur">
-      <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></i>农地流转</span>
-      <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></i>集体林权</span>
-      <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></i>宅基地/回建房</span>
-      <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-cyan-500 inline-block"></i>养殖水面</span>
-      <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-red-600 inline-block"></i>交易中心/红框预警</span>
+
+    <!-- 底部极简毛玻璃图例 -->
+    <div class="absolute bottom-3.5 left-3.5 z-[500] bg-[#1D1D1F]/78 backdrop-blur-xl text-white/90 text-[11px] px-3.5 py-1.5 rounded-full flex flex-wrap gap-3.5 items-center border border-white/10">
+      <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#0071e3] inline-block"></i>农地</span>
+      <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#30d158] inline-block"></i>林权</span>
+      <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#ff9f0a] inline-block"></i>宅基地/回建房</span>
+      <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#32ade6] inline-block"></i>养殖水面</span>
+      <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#ff3b30] inline-block"></i>待核预警</span>
     </div>
   </div>
 </template>

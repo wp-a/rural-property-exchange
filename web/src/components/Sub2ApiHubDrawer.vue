@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
+import { onMounted, reactive, ref, watch } from 'vue';
+import { X, Send, Settings2, MessageSquare, CheckCircle2, Activity } from 'lucide-vue-next';
 import { apiGet, apiPost } from '../api/client';
 import { showToast } from '../stores/session';
 
@@ -13,6 +14,13 @@ const emit = defineEmits<{
 }>();
 
 const activeTab = ref<'chat' | 'channel'>(props.initialTab || 'chat');
+watch(
+  () => props.initialTab,
+  (val) => {
+    if (val) activeTab.value = val;
+  }
+);
+
 const status = ref<any>({
   configured: false,
   baseUrl: 'https://api.wpironman.top/v1',
@@ -46,15 +54,14 @@ const streaming = ref(false);
 const messages = ref<Array<{ role: 'user' | 'assistant'; content: string; meta?: string }>>([
   {
     role: 'assistant',
-    content:
-      '您好！我是接入 **Sub2API 稳定不降智通道** 的智农产交 AI 总顾问，已实时同步全库在拍宗地、保证金台账及回建房三级联审数据。您可以直接向我提问或点击下方快捷指令。',
+    content: '已同步当前平台挂牌宗地、竞拍动态及回建房联审台账。需要协助测算租金、核查政策条款或梳理督办案件吗？',
   },
 ]);
 
 const quickPrompts = [
-  '盘点当前在拍农地与林权项目的折合亩均年租金及竞价建议',
-  'HJF-202610-019 为什么触发了15工作日督办预警？给出市级终审处置方案',
-  '农村集体经营性建设用地入市与宅基地流转的核心红线区别是什么？',
+  '对比当前在拍农地与林权标的折合亩均年租金',
+  '梳理 HJF-202610-019 超期督办案的办结建议',
+  '农村集体经营性建设用地入市与宅基地流转的核心区别',
 ];
 
 async function refreshStatus() {
@@ -74,7 +81,7 @@ async function saveConfig() {
   cfgForm.primaryApiKey = '';
   cfgForm.enterpriseBackupKey = '';
   emit('statusUpdated', res);
-  showToast(`已保存 Sub2API 通道配置：${res.activeGroupName} (${res.model})`);
+  showToast(`已更新智能服务配置（${res.model}）`);
 }
 
 async function runProbe() {
@@ -84,7 +91,7 @@ async function runProbe() {
     const res = await apiPost('/api/sub2api/probe');
     probeOutput.value = res;
     await refreshStatus();
-    showToast(`通道基准探针通过！延迟 ${res.latencyMs}ms`);
+    showToast(`连通性与推理精度核验通过（${res.latencyMs}ms）`);
   } catch (err: any) {
     probeOutput.value = { ok: false, error: err.message };
     showToast(err.message);
@@ -110,7 +117,7 @@ async function sendChat(customQuestion?: string) {
       body: JSON.stringify({ question: q, history: historySnapshot }),
     });
 
-    if (!res.body) throw new Error('浏览器未获取到流式响应通道');
+    if (!res.body) throw new Error('流式响应连接未就绪');
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buf = '';
@@ -131,11 +138,9 @@ async function sendChat(customQuestion?: string) {
           if (evt.type === 'delta') {
             messages.value[assistantIdx].content += evt.content;
           } else if (evt.type === 'meta') {
-            messages.value[assistantIdx].meta = `${evt.groupName} · ${evt.model} · ${evt.latencyMs}ms${
-              evt.requestId ? ` · ReqID:${evt.requestId.slice(0, 12)}` : ''
-            }`;
+            messages.value[assistantIdx].meta = `${evt.model} · ${evt.latencyMs}ms`;
           } else if (evt.type === 'error') {
-            messages.value[assistantIdx].content = `⚠️ 调用异常：${evt.error}`;
+            messages.value[assistantIdx].content = `服务暂不可用：${evt.error}`;
           }
         } catch {
           // ignore
@@ -144,207 +149,194 @@ async function sendChat(customQuestion?: string) {
     }
     refreshStatus();
   } catch (err: any) {
-    messages.value[assistantIdx].content = `⚠️ 请求失败：${err.message}`;
+    messages.value[assistantIdx].content = `请求未完成：${err.message}`;
   } finally {
     streaming.value = false;
   }
 }
 
-onMounted(() => {
-  refreshStatus();
-});
+onMounted(() => refreshStatus());
 </script>
 
 <template>
-  <div v-if="open" class="no-print fixed inset-0 z-[1150] bg-slate-950/50 backdrop-blur-xs flex justify-end">
-    <div class="bg-white w-full max-w-xl h-full shadow-2xl border-l border-slate-200 flex flex-col">
-      <!-- 顶部栏 -->
-      <div class="bg-gradient-to-r from-slate-900 via-gov-900 to-indigo-950 text-white px-5 py-4 flex justify-between items-center">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full" :class="status.configured ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'"></span>
-            <span class="font-bold text-sm">Sub2API 稳定不降智中枢</span>
-            <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-mono">
-              {{ status.model }}
-            </span>
-          </div>
-          <div class="text-[11px] text-blue-200 mt-0.5">{{ status.activeGroupName }} · {{ status.baseUrl }}</div>
-        </div>
-        <button @click="emit('close')" class="text-slate-300 hover:text-white px-2 py-1 text-base">✕</button>
-      </div>
-
-      <!-- 双页签切换 -->
-      <div class="flex border-b border-slate-200 bg-slate-50 px-4 pt-2 gap-2 text-xs font-semibold">
-        <button
-          @click="activeTab = 'chat'"
-          :class="activeTab === 'chat' ? 'bg-white text-gov-700 border-t border-x border-slate-200 -mb-px' : 'text-slate-600 hover:text-slate-900'"
-          class="px-4 py-2 rounded-t-lg"
-        >
-          💬 智农 AI 流式政务顾问
-        </button>
-        <button
-          @click="activeTab = 'channel'"
-          :class="activeTab === 'channel' ? 'bg-white text-gov-700 border-t border-x border-slate-200 -mb-px' : 'text-slate-600 hover:text-slate-900'"
-          class="px-4 py-2 rounded-t-lg"
-        >
-          ⚙️ 稳定不降智分组与探针监控
-        </button>
-      </div>
-
-      <!-- 页签1: 实时流式问答 -->
-      <div v-if="activeTab === 'chat'" class="flex-1 flex flex-col min-h-0">
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/50">
-          <div class="flex flex-wrap gap-1.5">
+  <Transition name="slide-right">
+    <div v-if="open" class="no-print fixed inset-0 z-[1150] bg-black/25 backdrop-blur-xs flex justify-end" @click.self="emit('close')">
+      <div class="bg-white/95 backdrop-blur-2xl w-full max-w-[460px] h-full shadow-[-16px_0_48px_rgba(0,0,0,0.1)] border-l border-black/[0.06] flex flex-col">
+        <!-- Cupertino 极简抽屉顶栏 -->
+        <div class="px-5 py-4 border-b border-black/[0.06] flex justify-between items-center">
+          <div class="apple-segmented">
             <button
-              v-for="qp in quickPrompts"
-              :key="qp"
-              @click="sendChat(qp)"
-              class="text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition"
+              @click="activeTab = 'chat'"
+              :class="activeTab === 'chat' ? 'apple-seg-btn-active' : ''"
+              class="apple-seg-btn inline-flex items-center gap-1.5"
             >
-              ✨ {{ qp }}
+              <MessageSquare class="w-3.5 h-3.5" />
+              <span>业务咨询</span>
+            </button>
+            <button
+              @click="activeTab = 'channel'"
+              :class="activeTab === 'channel' ? 'apple-seg-btn-active' : ''"
+              class="apple-seg-btn inline-flex items-center gap-1.5"
+            >
+              <Settings2 class="w-3.5 h-3.5" />
+              <span>通道设置</span>
             </button>
           </div>
-
-          <div v-for="(m, idx) in messages" :key="idx" :class="m.role === 'user' ? 'flex justify-end' : 'flex justify-start'">
-            <div
-              :class="
-                m.role === 'user'
-                  ? 'bg-gov-600 text-white rounded-2xl rounded-br-sm'
-                  : 'bg-white text-slate-800 border border-slate-200 rounded-2xl rounded-bl-sm shadow-xs'
-              "
-              class="max-w-[88%] px-4 py-3 text-xs leading-relaxed whitespace-pre-wrap"
-            >
-              <div>{{ m.content || (streaming && idx === messages.length - 1 ? '正在通过稳定不降智通道深度推演...' : '') }}</div>
-              <div v-if="m.meta" class="mt-2 pt-1.5 border-t border-slate-100 text-[10px] text-emerald-700 font-mono">
-                ✔ {{ m.meta }}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="p-3.5 border-t bg-white flex gap-2">
-          <input
-            v-model="chatInput"
-            @keyup.enter="sendChat()"
-            :disabled="streaming"
-            placeholder="输入政策法规、标的估值对比、回建房督办问题..."
-            class="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-gov-600"
-          />
-          <button
-            @click="sendChat()"
-            :disabled="streaming"
-            class="px-4 py-2 bg-gov-600 text-white text-xs font-bold rounded-xl hover:bg-gov-700 disabled:opacity-50"
-          >
-            {{ streaming ? '推演中...' : '发送' }}
+          <button @click="emit('close')" class="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] flex items-center justify-center text-[#6E6E73] transition">
+            <X class="w-4 h-4" />
           </button>
         </div>
-      </div>
 
-      <!-- 页签2: Sub2API 稳定不降智通道配置与探针 -->
-      <div v-else class="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
-        <div class="grid grid-cols-1 gap-2.5">
-          <div
-            v-for="g in status.groups"
-            :key="g.id"
-            @click="cfgForm.activeGroup = g.id"
-            :class="cfgForm.activeGroup === g.id ? 'border-gov-600 bg-blue-50/60 ring-1 ring-gov-600' : 'border-slate-200 hover:border-slate-300'"
-            class="p-3.5 rounded-xl border cursor-pointer transition"
-          >
-            <div class="flex justify-between items-center">
-              <span class="font-bold text-slate-900">{{ g.name }}</span>
-              <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">{{ g.multiplier }}</span>
+        <!-- 业务顾问流式对话 -->
+        <div v-if="activeTab === 'chat'" class="flex-1 flex flex-col min-h-0">
+          <div class="flex-1 overflow-y-auto p-5 space-y-4">
+            <div class="space-y-1.5">
+              <div class="text-[11px] text-[#86868B] font-medium px-1">快捷提问</div>
+              <div class="flex flex-col gap-1.5">
+                <button
+                  v-for="qp in quickPrompts"
+                  :key="qp"
+                  @click="sendChat(qp)"
+                  class="text-left text-[12.5px] px-3.5 py-2 rounded-2xl bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] transition"
+                >
+                  {{ qp }}
+                </button>
+              </div>
             </div>
-            <div class="text-[11px] text-slate-600 mt-1">{{ g.description }}</div>
+
+            <div v-for="(m, idx) in messages" :key="idx" :class="m.role === 'user' ? 'flex justify-end' : 'flex justify-start'">
+              <div
+                :class="
+                  m.role === 'user'
+                    ? 'bg-[#0071E3] text-white rounded-[20px] rounded-br-md'
+                    : 'bg-[#F5F5F7] text-[#1D1D1F] rounded-[20px] rounded-bl-md'
+                "
+                class="max-w-[88%] px-4 py-3 text-[13px] leading-relaxed whitespace-pre-wrap"
+              >
+                <div>{{ m.content || (streaming && idx === messages.length - 1 ? '正在思考...' : '') }}</div>
+                <div v-if="m.meta" class="mt-2 pt-1.5 border-t border-black/[0.06] text-[10.5px] text-[#86868B] tabular-nums">
+                  {{ m.meta }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 border-t border-black/[0.06] bg-white/80">
+            <div class="flex items-center gap-2 bg-[#F5F5F7] rounded-full pl-4 pr-1.5 py-1.5 border border-black/[0.04] focus-within:bg-white focus-within:border-[#0071E3]/40 transition">
+              <input
+                v-model="chatInput"
+                @keyup.enter="sendChat()"
+                :disabled="streaming"
+                placeholder="询问标的估值、政策依据或流程进度..."
+                class="flex-1 bg-transparent text-[13px] text-[#1D1D1F] placeholder-[#86868B] outline-none"
+              />
+              <button
+                @click="sendChat()"
+                :disabled="streaming || !chatInput.trim()"
+                class="w-8 h-8 rounded-full bg-[#0071E3] text-white flex items-center justify-center hover:bg-[#0077ED] disabled:opacity-35 transition"
+              >
+                <Send class="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <div>
-            <label class="font-semibold text-slate-700 block mb-1">Sub2API 网关地址（默认 /v1）</label>
-            <input v-model="cfgForm.baseUrl" class="w-full px-3 py-1.5 border rounded-lg bg-white font-mono" />
-          </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="font-semibold text-slate-700 block mb-1">满血模型选择</label>
-              <select v-model="cfgForm.model" class="w-full px-2.5 py-1.5 border rounded-lg bg-white font-mono">
-                <option v-for="m in status.availableModels" :key="m" :value="m">{{ m }}</option>
-              </select>
-            </div>
-            <div>
-              <label class="font-semibold text-slate-700 block mb-1">防降智推理档位 (`reasoning.effort`)</label>
-              <select v-model="cfgForm.reasoningEffort" class="w-full px-2.5 py-1.5 border rounded-lg bg-white">
-                <option value="medium">medium（均衡满血·推荐）</option>
-                <option value="high">high（深度法务/精算推演）</option>
-                <option value="low">low（极速响应）</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label class="font-semibold text-slate-700 block mb-1">
-              主力分组密钥（ChatGPT-Pro 【稳定不降智通道】）
-              <span class="text-emerald-700 font-mono font-normal">当前：{{ status.primaryKeyMasked }}</span>
-            </label>
-            <input
-              v-model="cfgForm.primaryApiKey"
-              type="password"
-              placeholder="留空保持已加载的本机密钥，或粘贴专门绑定【稳定不降智通道】的 sk-..."
-              class="w-full px-3 py-1.5 border rounded-lg bg-white font-mono"
-            />
-          </div>
-
-          <div>
-            <label class="font-semibold text-slate-700 block mb-1">
-              高并发企业灾备密钥（ChatGPT-Pro【高并发-企业对接通道】· 可选主备切换）
-              <span class="text-slate-500 font-mono font-normal">当前：{{ status.enterpriseBackupKeyMasked }}</span>
-            </label>
-            <input
-              v-model="cfgForm.enterpriseBackupKey"
-              type="password"
-              placeholder="可选：主通道 429/502 时自动零中断切换至此企业通道 sk-..."
-              class="w-full px-3 py-1.5 border rounded-lg bg-white font-mono"
-            />
-          </div>
-
-          <div class="flex gap-2 pt-1">
-            <button @click="saveConfig" class="flex-1 py-2 bg-gov-600 text-white font-bold rounded-lg hover:bg-gov-700">
-              💾 保存分组与防降智配置
-            </button>
-            <button
-              @click="runProbe"
-              :disabled="probing"
-              class="px-4 py-2 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+        <!-- Sub2API 稳定不降智通道精细配置 -->
+        <div v-else class="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+          <div class="space-y-2">
+            <div class="text-[11px] font-medium text-[#86868B] uppercase tracking-wider">Sub2API 服务分组</div>
+            <div
+              v-for="g in status.groups"
+              :key="g.id"
+              @click="cfgForm.activeGroup = g.id"
+              :class="cfgForm.activeGroup === g.id ? 'border-[#0071E3] bg-[#0071E3]/[0.04] ring-1 ring-[#0071E3]' : 'border-black/[0.08] bg-white hover:border-black/20'"
+              class="p-3.5 rounded-2xl border cursor-pointer transition"
             >
-              {{ probing ? '核验中...' : '🩺 运行不降智探针' }}
-            </button>
-          </div>
-        </div>
-
-        <div v-if="probeOutput" :class="probeOutput.ok ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-red-50 border-red-300 text-red-800'" class="p-3.5 rounded-xl border space-y-1">
-          <div class="font-bold">
-            {{ probeOutput.ok ? `✅ 探针核验通过（${probeOutput.latencyMs}ms · 协议 ${probeOutput.protocol}）` : `❌ 探针异常：${probeOutput.error}` }}
-          </div>
-          <div v-if="probeOutput.text" class="text-[11px] leading-relaxed">{{ probeOutput.text }}</div>
-          <div v-if="probeOutput.requestId" class="text-[10px] font-mono text-emerald-700">X-Request-Id: {{ probeOutput.requestId }}</div>
-        </div>
-
-        <!-- 实时调用遥测日志 (含 Request ID 方便按 PDF 第6页规范排查) -->
-        <div class="space-y-2">
-          <div class="font-bold text-slate-800">📊 最近通道调用遥测记录（含 X-Request-Id 审计）</div>
-          <div v-if="!status.telemetry?.length" class="text-slate-400 text-[11px]">暂无调用记录，点击上方探针或使用任一 AI 功能即可生成。</div>
-          <div v-for="(t, i) in status.telemetry" :key="i" class="p-2.5 rounded-lg border bg-white flex justify-between items-center text-[11px]">
-            <div>
-              <div class="font-semibold text-slate-800">
-                <span :class="t.ok ? 'text-emerald-600' : 'text-red-600'">●</span> {{ t.task }} · <span class="font-mono">{{ t.model }}</span>
+              <div class="flex justify-between items-center">
+                <span class="font-semibold text-[13px] text-[#1D1D1F]">{{ g.name }}</span>
+                <span class="text-[11px] text-[#0071E3] font-medium">{{ g.multiplier }}</span>
               </div>
-              <div class="text-[10px] text-slate-400 font-mono">
-                {{ t.groupName }} ｜ ReqID: {{ t.requestId || '-' }}
+              <div class="text-[11.5px] text-[#6E6E73] mt-1 leading-relaxed">{{ g.description }}</div>
+            </div>
+          </div>
+
+          <div class="space-y-3 bg-[#F5F5F7] p-4 rounded-2xl">
+            <div>
+              <label class="text-[11px] font-medium text-[#6E6E73] block mb-1">网关地址</label>
+              <input v-model="cfgForm.baseUrl" class="apple-input bg-white font-mono text-xs" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] font-medium text-[#6E6E73] block mb-1">模型</label>
+                <select v-model="cfgForm.model" class="apple-input bg-white font-mono text-xs">
+                  <option v-for="m in status.availableModels" :key="m" :value="m">{{ m }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-medium text-[#6E6E73] block mb-1">推理深度</label>
+                <select v-model="cfgForm.reasoningEffort" class="apple-input bg-white text-xs">
+                  <option value="medium">标准均衡 (medium)</option>
+                  <option value="high">深度推演 (high)</option>
+                  <option value="low">快速响应 (low)</option>
+                </select>
               </div>
             </div>
-            <div class="font-mono font-bold text-gov-600">{{ t.latencyMs }}ms</div>
+
+            <div>
+              <label class="text-[11px] font-medium text-[#6E6E73] flex justify-between mb-1">
+                <span>稳定不降智通道密钥</span>
+                <span class="font-mono text-[#1D8348]">{{ status.primaryKeyMasked }}</span>
+              </label>
+              <input
+                v-model="cfgForm.primaryApiKey"
+                type="password"
+                placeholder="留空保持当前本机密钥，或填入新 sk-..."
+                class="apple-input bg-white font-mono text-xs"
+              />
+            </div>
+
+            <div>
+              <label class="text-[11px] font-medium text-[#6E6E73] flex justify-between mb-1">
+                <span>企业高并发备用密钥（可选自动容灾）</span>
+                <span class="font-mono text-[#86868B]">{{ status.enterpriseBackupKeyMasked }}</span>
+              </label>
+              <input
+                v-model="cfgForm.enterpriseBackupKey"
+                type="password"
+                placeholder="主通道繁忙时自动无感切换"
+                class="apple-input bg-white font-mono text-xs"
+              />
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              <button @click="saveConfig" class="flex-1 apple-btn-primary">保存配置</button>
+              <button @click="runProbe" :disabled="probing" class="apple-btn-secondary bg-white">
+                <Activity class="w-3.5 h-3.5 text-[#0071E3]" />
+                <span>{{ probing ? '检测中...' : '连通性校核' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div v-if="probeOutput" :class="probeOutput.ok ? 'bg-[#EAF7EE] text-[#1D8348]' : 'bg-[#FEECEC] text-[#D92D20]'" class="p-3.5 rounded-2xl space-y-1">
+            <div class="font-semibold flex items-center gap-1.5">
+              <CheckCircle2 v-if="probeOutput.ok" class="w-4 h-4" />
+              <span>{{ probeOutput.ok ? `校核通过 · ${probeOutput.latencyMs}ms` : probeOutput.error }}</span>
+            </div>
+            <div v-if="probeOutput.text" class="text-[11.5px] opacity-90">{{ probeOutput.text }}</div>
+          </div>
+
+          <div v-if="status.telemetry?.length" class="space-y-2">
+            <div class="text-[11px] font-medium text-[#86868B] uppercase tracking-wider">最近请求诊断</div>
+            <div v-for="(t, i) in status.telemetry" :key="i" class="p-3 rounded-2xl border border-black/[0.05] bg-white flex justify-between items-center">
+              <div>
+                <div class="font-medium text-[#1D1D1F]">{{ t.task }}</div>
+                <div class="text-[10.5px] text-[#86868B] font-mono">{{ t.model }} · {{ t.requestId?.slice(0, 14) || '-' }}</div>
+              </div>
+              <span class="tabular-nums font-medium text-[#6E6E73]">{{ t.latencyMs }}ms</span>
+            </div>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  </Transition>
 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { Bell, Search, Sparkles, ChevronDown, ArrowUpRight, X } from 'lucide-vue-next';
 import { apiGet, connectRealtime, onRealtime } from './api/client';
 import { loadUsersAndSummary, markNotificationRead, refreshWorkbenchSummary, sessionState, showToast, switchRoleUser } from './stores/session';
 import Sub2ApiHubDrawer from './components/Sub2ApiHubDrawer.vue';
@@ -10,6 +11,10 @@ const router = useRouter();
 const showNotifDrawer = ref(false);
 const showSub2ApiHub = ref(false);
 const sub2apiInitialTab = ref<'chat' | 'channel'>('chat');
+const showSpotlight = ref(false);
+const spotlightQuery = ref('');
+const spotlightPool = ref<any[]>([]);
+
 const sub2apiStatus = ref<any>({
   configured: true,
   activeGroupName: 'ChatGPT-Pro 【稳定不降智通道】',
@@ -17,23 +22,71 @@ const sub2apiStatus = ref<any>({
 });
 
 const navItems = [
-  { path: '/', label: '门户与公众工作台', badge: '1-18项' },
-  { path: '/bidding/L-2026-102', label: '实时竞拍大厅', badge: 'AI博弈' },
-  { path: '/property', label: '产权工作台', badge: '3D/金融' },
-  { path: '/admin', label: '交易管理工作台', badge: '手绘GIS/签章' },
-  { path: '/relocation', label: '回建房三级鉴证', badge: 'AI调解/容缺' },
-  { path: '/ai-butler', label: 'AI智能材料管家', badge: 'Sub2API深审' },
-  { path: '/bigscreen', label: 'GIS交易大屏', badge: 'DataV' },
+  { path: '/', label: '项目大厅' },
+  { path: '/bidding/L-2026-102', label: '竞价中心' },
+  { path: '/property', label: '我的产权' },
+  { path: '/admin', label: '交易管理' },
+  { path: '/relocation', label: '回建房联审' },
+  { path: '/ai-butler', label: '材料与合同' },
+  { path: '/bigscreen', label: '态势看板' },
 ];
 
 const unreadCount = computed(() => sessionState.notifications.filter((n) => !n.is_read).length);
+
+const filteredSpotlight = computed(() => {
+  const q = spotlightQuery.value.trim().toLowerCase();
+  if (!q) return spotlightPool.value.slice(0, 7);
+  return spotlightPool.value.filter((item) => item.title.toLowerCase().includes(q) || item.sub.toLowerCase().includes(q)).slice(0, 8);
+});
 
 function openHub(tab: 'chat' | 'channel') {
   sub2apiInitialTab.value = tab;
   showSub2ApiHub.value = true;
 }
 
+async function openSpotlightModal() {
+  showSpotlight.value = true;
+  spotlightQuery.value = '';
+  try {
+    const [ov, rc] = await Promise.all([apiGet('/api/portal/overview'), apiGet('/api/relocation/cases')]);
+    const listItems = (ov.listings || []).map((l: any) => ({
+      id: l.id,
+      tag: '交易标的',
+      title: l.title,
+      sub: `${l.code} · ${l.region_name} · ¥${Number(l.current_price).toLocaleString()}`,
+      to: `/bidding/${l.id}`,
+    }));
+    const caseItems = (rc.cases || []).map((c: any) => ({
+      id: c.id,
+      tag: '回建房鉴证',
+      title: `${c.village_name} ${c.house_address}`,
+      sub: `${c.case_no} · 出让人 ${c.applicant_name}`,
+      to: '/relocation',
+    }));
+    spotlightPool.value = [...listItems, ...caseItems];
+  } catch {
+    // ignore
+  }
+}
+
+function jumpSpotlight(item: any) {
+  showSpotlight.value = false;
+  router.push(item.to);
+}
+
+function onGlobalKeydown(e: KeyboardEvent) {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    if (showSpotlight.value) showSpotlight.value = false;
+    else openSpotlightModal();
+  } else if (e.key === 'Escape') {
+    showSpotlight.value = false;
+    showNotifDrawer.value = false;
+  }
+}
+
 onMounted(async () => {
+  window.addEventListener('keydown', onGlobalKeydown);
   connectRealtime();
   await loadUsersAndSummary();
   try {
@@ -43,124 +96,177 @@ onMounted(async () => {
   }
   onRealtime('notification', (payload) => {
     refreshWorkbenchSummary();
-    if (payload?.title) showToast(`🔔 新消息：${payload.title}`);
+    if (payload?.title) showToast(payload.title);
   });
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onGlobalKeydown);
 });
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-slate-100">
-    <!-- 全局顶部政务导航 + Sub2API 稳定不降智状态徽章 + 多角色快速切换 -->
-    <header class="no-print bg-gov-900 text-white shadow-md sticky top-0 z-[800]">
-      <div class="max-w-[1440px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div @click="router.push('/')" class="flex items-center gap-2.5 cursor-pointer">
-          <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-red-600 flex items-center justify-center font-extrabold text-lg shadow">
-            农
+  <div class="min-h-screen flex flex-col bg-[#F5F5F7] text-[#1D1D1F]">
+    <!-- Apple Frosted Translucent Navigation Bar -->
+    <header class="no-print apple-glass border-b border-black/[0.06] sticky top-0 z-[800]">
+      <div class="max-w-[1380px] mx-auto px-5 h-14 flex items-center justify-between gap-4">
+        <!-- Brand -->
+        <div @click="router.push('/')" class="flex items-center gap-2.5 cursor-pointer shrink-0 group">
+          <div class="w-8 h-8 rounded-[10px] bg-[#1D1D1F] text-white flex items-center justify-center font-semibold text-sm tracking-tight group-hover:bg-[#0071E3] transition-colors">
+            产
           </div>
-          <div>
-            <div class="font-bold text-base tracking-wide leading-tight">智农产交 · 农村产权与回建房智慧交易鉴证平台</div>
-            <div class="text-[11px] text-blue-200">全链路 GIS 空间权属核验 · 实时电子竞拍 · 村区市三级联审 · Sub2API 稳定不降智引擎</div>
+          <div class="hidden sm:block">
+            <div class="font-semibold text-[14px] tracking-tight text-[#1D1D1F] leading-none">农村产权与回建房交易平台</div>
+            <div class="text-[10.5px] text-[#86868B] mt-0.5">Spatial Property &amp; Certification</div>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <!-- Sub2API 稳定不降智分组实时状态按钮 -->
-          <button
-            @click="openHub('channel')"
-            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 font-medium transition"
-          >
-            <span class="w-2 h-2 rounded-full" :class="sub2apiStatus.configured ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'"></span>
-            <span>{{ sub2apiStatus.activeGroupName?.replace('ChatGPT-Pro', 'Pro') }}</span>
-            <span class="font-mono text-[10px] bg-black/25 px-1.5 py-0.2 rounded">{{ sub2apiStatus.model }}</span>
-          </button>
-
-          <div class="flex items-center gap-1.5 bg-white/10 px-2.5 py-1.5 rounded-lg border border-white/15">
-            <span class="text-blue-200">角色：</span>
-            <select
-              :value="sessionState.currentUser.id"
-              @change="switchRoleUser(($event.target as HTMLSelectElement).value)"
-              class="bg-transparent text-white font-semibold focus:outline-none"
-            >
-              <option v-for="u in sessionState.users" :key="u.id" :value="u.id" class="text-slate-900">
-                {{ u.name }} [{{ u.region_name }}]
-              </option>
-            </select>
-          </div>
-
-          <button
-            @click="showNotifDrawer = !showNotifDrawer"
-            class="relative px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 font-medium"
-          >
-            🔔 通知
-            <span v-if="unreadCount > 0" class="ml-1 px-1.5 py-0.2 bg-red-500 text-white rounded-full text-[10px] font-bold">
-              {{ unreadCount }}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <!-- 7大核心子系统导航栏 -->
-      <nav class="bg-gov-800/95 border-t border-white/10">
-        <div class="max-w-[1440px] mx-auto px-4 flex overflow-x-auto gap-1 py-1.5">
+        <!-- Center Navigation Links -->
+        <nav class="flex items-center gap-0.5 overflow-x-auto py-1">
           <button
             v-for="item in navItems"
             :key="item.path"
             @click="router.push(item.path)"
             :class="
               (item.path === '/' ? route.path === '/' : route.path.startsWith('/' + item.path.split('/')[1]))
-                ? 'bg-white text-gov-900 font-bold shadow-sm'
-                : 'text-blue-100 hover:bg-white/10'
+                ? 'bg-[#1D1D1F] text-white font-medium shadow-xs'
+                : 'text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.04]'
             "
-            class="px-3.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition flex items-center gap-1.5"
+            class="px-3.5 py-1.5 rounded-full text-[13px] whitespace-nowrap transition-all duration-200"
           >
-            <span>{{ item.label }}</span>
-            <span class="text-[10px] opacity-75 px-1.5 py-0.2 rounded bg-black/10">{{ item.badge }}</span>
+            {{ item.label }}
+          </button>
+        </nav>
+
+        <!-- Right System Controls -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Spotlight Search Trigger -->
+          <button
+            @click="openSpotlightModal"
+            class="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/[0.04] hover:bg-black/[0.07] text-[#6E6E73] text-xs transition"
+          >
+            <Search class="w-3.5 h-3.5" />
+            <span>搜索</span>
+            <kbd class="text-[10px] font-sans text-[#86868B] bg-white/80 px-1.5 py-0.2 rounded border border-black/[0.06]">⌘K</kbd>
+          </button>
+
+          <!-- Role Selector -->
+          <div class="relative flex items-center bg-black/[0.04] hover:bg-black/[0.07] rounded-full px-3 py-1.5 transition">
+            <select
+              :value="sessionState.currentUser.id"
+              @change="switchRoleUser(($event.target as HTMLSelectElement).value)"
+              class="appearance-none bg-transparent pr-4 text-xs font-medium text-[#1D1D1F] focus:outline-none cursor-pointer max-w-[140px] truncate"
+            >
+              <option v-for="u in sessionState.users" :key="u.id" :value="u.id">
+                {{ u.name }}
+              </option>
+            </select>
+            <ChevronDown class="w-3.5 h-3.5 text-[#86868B] pointer-events-none -ml-3" />
+          </div>
+
+          <!-- Notifications -->
+          <button
+            @click="showNotifDrawer = !showNotifDrawer"
+            class="relative w-8 h-8 rounded-full bg-black/[0.04] hover:bg-black/[0.08] flex items-center justify-center text-[#1D1D1F] transition"
+            title="通知中心"
+          >
+            <Bell class="w-4 h-4" />
+            <span v-if="unreadCount > 0" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF3B30] ring-2 ring-white"></span>
+          </button>
+
+          <!-- Understated Intelligent Assistant Trigger -->
+          <button
+            @click="openHub('chat')"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1D1D1F] hover:bg-[#2C2C2E] text-white text-xs font-medium transition active:scale-[0.98]"
+          >
+            <Sparkles class="w-3.5 h-3.5 text-[#64D2FF]" />
+            <span class="hidden sm:inline">顾问</span>
           </button>
         </div>
-      </nav>
+      </div>
     </header>
 
-    <!-- 全局 Toast 提示 -->
-    <div
-      v-if="sessionState.toastMessage"
-      class="no-print fixed top-24 right-5 z-[1200] bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl border border-blue-400/40 text-xs font-medium max-w-md"
-    >
-      {{ sessionState.toastMessage }}
-    </div>
-
-    <!-- 站内消息提醒抽屉 -->
-    <div v-if="showNotifDrawer" class="no-print fixed right-4 top-24 z-[1100] w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 space-y-2.5">
-      <div class="flex justify-between items-center border-b pb-2">
-        <span class="font-bold text-sm text-slate-900">📨 实时业务与督办通知中心</span>
-        <button @click="showNotifDrawer = false" class="text-xs text-slate-400 hover:text-slate-700">关闭 ✕</button>
+    <!-- Subtle Floating Pill Toast -->
+    <Transition name="fade">
+      <div
+        v-if="sessionState.toastMessage"
+        class="no-print fixed top-18 left-1/2 -translate-x-1/2 z-[1200] bg-[#1D1D1F]/90 backdrop-blur-xl text-white px-5 py-2.5 rounded-full shadow-[0_12px_32px_rgba(0,0,0,0.18)] text-[13px] font-medium flex items-center gap-2"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-[#30D158]"></span>
+        <span>{{ sessionState.toastMessage }}</span>
       </div>
-      <div class="max-h-80 overflow-y-auto space-y-2">
-        <div
-          v-for="n in sessionState.notifications"
-          :key="n.id"
-          @click="markNotificationRead(n.id)"
-          :class="n.is_read ? 'bg-slate-50 opacity-75' : 'bg-blue-50/70 border-blue-200'"
-          class="p-2.5 rounded-lg border text-xs cursor-pointer"
-        >
-          <div class="font-bold text-slate-900">{{ n.title }}</div>
-          <div class="text-slate-600 mt-0.5">{{ n.content }}</div>
+    </Transition>
+
+    <!-- Notification Popover -->
+    <Transition name="fade">
+      <div
+        v-if="showNotifDrawer"
+        class="no-print fixed right-5 top-16 z-[1100] w-88 bg-white/95 backdrop-blur-2xl rounded-[24px] shadow-[0_20px_48px_rgba(0,0,0,0.14)] border border-black/[0.06] p-4 space-y-3"
+      >
+        <div class="flex justify-between items-center px-1">
+          <span class="font-semibold text-[13px] text-[#1D1D1F]">通知中心</span>
+          <button @click="showNotifDrawer = false" class="text-xs text-[#0071E3] font-medium">完成</button>
+        </div>
+        <div class="max-h-80 overflow-y-auto space-y-2">
+          <div
+            v-for="n in sessionState.notifications"
+            :key="n.id"
+            @click="markNotificationRead(n.id)"
+            :class="n.is_read ? 'bg-[#F5F5F7]/70 opacity-70' : 'bg-[#0071E3]/[0.05] border-[#0071E3]/15'"
+            class="p-3 rounded-2xl border border-transparent text-xs cursor-pointer transition hover:bg-[#F5F5F7]"
+          >
+            <div class="font-semibold text-[#1D1D1F]">{{ n.title }}</div>
+            <div class="text-[#6E6E73] mt-0.5 leading-relaxed">{{ n.content }}</div>
+          </div>
         </div>
       </div>
-    </div>
+    </Transition>
 
-    <!-- 主内容视图 -->
-    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 py-5">
+    <!-- ⌘K Spotlight Search Modal -->
+    <Transition name="fade">
+      <div
+        v-if="showSpotlight"
+        class="no-print fixed inset-0 z-[1250] bg-black/30 backdrop-blur-sm flex items-start justify-center pt-24 p-4"
+        @click.self="showSpotlight = false"
+      >
+        <div class="bg-white/95 backdrop-blur-2xl rounded-[24px] max-w-xl w-full shadow-[0_24px_64px_rgba(0,0,0,0.2)] border border-black/[0.08] overflow-hidden">
+          <div class="flex items-center gap-3 px-5 py-4 border-b border-black/[0.06]">
+            <Search class="w-4 h-4 text-[#86868B]" />
+            <input
+              v-model="spotlightQuery"
+              autofocus
+              placeholder="搜索挂牌项目、编号、村镇或回建房联审案件..."
+              class="flex-1 bg-transparent text-[15px] text-[#1D1D1F] placeholder-[#86868B] outline-none"
+            />
+            <button @click="showSpotlight = false" class="text-[#86868B] hover:text-[#1D1D1F]">
+              <X class="w-4 h-4" />
+            </button>
+          </div>
+          <div class="max-h-80 overflow-y-auto p-2">
+            <div
+              v-for="item in filteredSpotlight"
+              :key="item.id"
+              @click="jumpSpotlight(item)"
+              class="px-3.5 py-2.5 rounded-2xl hover:bg-[#F5F5F7] cursor-pointer flex justify-between items-center transition"
+            >
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[10.5px] px-2 py-0.2 rounded-full bg-black/[0.05] text-[#6E6E73] font-medium">{{ item.tag }}</span>
+                  <span class="text-[13px] font-medium text-[#1D1D1F]">{{ item.title }}</span>
+                </div>
+                <div class="text-[11.5px] text-[#86868B] mt-0.5 tabular-nums">{{ item.sub }}</div>
+              </div>
+              <ArrowUpRight class="w-4 h-4 text-[#86868B]" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-[1380px] w-full mx-auto px-5 py-7">
       <router-view />
     </main>
-
-    <!-- 右下角常驻悬浮「智农 AI 顾问 (Sub2API 稳定不降智)」入口 -->
-    <button
-      @click="openHub('chat')"
-      class="no-print fixed bottom-6 right-6 z-[950] flex items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-gov-700 via-indigo-700 to-purple-700 text-white text-xs font-bold shadow-2xl hover:scale-105 transition border border-white/20"
-    >
-      <span>🤖 智农 AI 政务顾问</span>
-      <span class="text-[10px] bg-emerald-400/20 text-emerald-200 px-1.5 py-0.5 rounded-full">稳定不降智</span>
-    </button>
 
     <Sub2ApiHubDrawer
       :open="showSub2ApiHub"

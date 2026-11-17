@@ -2,8 +2,110 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --apple-bg: #f5f5f7;
+  --apple-card: #ffffff;
+  --apple-ink: #1d1d1f;
+  --apple-secondary: #6e6e73;
+  --apple-tertiary: #86868b;
+  --apple-blue: #0071e3;
+  --apple-blue-hover: #0077ed;
+}
+
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background-color: var(--apple-bg);
+  color: var(--apple-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.01em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  .apple-card {
+    @apply bg-white rounded-[22px] border border-black/[0.055] shadow-[0_2px_14px_rgba(0,0,0,0.028)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)];
+  }
+  .apple-card-hover {
+    @apply hover:shadow-[0_12px_32px_rgba(0,0,0,0.065)] hover:-translate-y-[1.5px];
+  }
+  .apple-glass {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: saturate(180%) blur(22px);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+  }
+  .apple-segmented {
+    @apply inline-flex items-center bg-[#E8E8ED]/85 p-1 rounded-[12px] gap-0.5;
+  }
+  .apple-seg-btn {
+    @apply px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium transition-all duration-200 text-[#6E6E73] hover:text-[#1D1D1F] whitespace-nowrap;
+  }
+  .apple-seg-btn-active {
+    @apply bg-white text-[#1D1D1F] shadow-[0_1px_4px_rgba(0,0,0,0.08)];
+  }
+  .apple-btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] text-white text-[13px] font-medium transition-all duration-200 shadow-[0_1px_2px_rgba(0,113,227,0.2)] disabled:opacity-45 disabled:pointer-events-none;
+  }
+  .apple-btn-dark {
+    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#1D1D1F] hover:bg-[#2C2C2E] active:scale-[0.98] text-white text-[13px] font-medium transition-all duration-200 disabled:opacity-45 disabled:pointer-events-none;
+  }
+  .apple-btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] active:scale-[0.98] text-[#1D1D1F] text-[13px] font-medium transition-all duration-200 border border-black/[0.05] disabled:opacity-45;
+  }
+  .apple-input {
+    @apply w-full px-3.5 py-2 rounded-xl bg-[#F5F5F7] border border-transparent focus:bg-white focus:border-[#0071E3]/45 focus:ring-4 focus:ring-[#0071E3]/10 text-[13px] text-[#1D1D1F] placeholder-[#86868B] transition-all outline-none;
+  }
+  .apple-badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium;
+  }
+}
+
+/* Refined Cupertino Leaflet Popups */
+.leaflet-popup-content-wrapper {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(16px);
+  border-radius: 18px !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.14) !important;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  padding: 2px !important;
+}
+.leaflet-popup-tip {
+  background: rgba(255, 255, 255, 0.94) !important;
+}
+.leaflet-control-zoom {
+  border: none !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+}
+.leaflet-control-zoom a {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(12px);
+  color: #1d1d1f !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Vue Transitions */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.22s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.slide-right-enter-active,
+.slide-right-leave-active {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+.slide-right-enter-from,
+.slide-right-leave-to {
+  transform: translateX(100%);
+  opacity: 0.6;
 }
 
 @media print {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { X, RotateCcw, Box } from 'lucide-vue-next';
 
 const props = defineProps<{
   parcel: any | null;
@@ -8,10 +9,12 @@ const emit = defineEmits<{ (e: 'close'): void }>();
 
 const canvasEl = ref<HTMLCanvasElement | null>(null);
 const yaw = ref(0.68);
-const pitch = ref(0.55);
+const pitch = ref(0.56);
+const autoRotate = ref(true);
 let dragging = false;
 let lastX = 0;
 let lastY = 0;
+let rafId = 0;
 
 function draw3D() {
   const cv = canvasEl.value;
@@ -22,26 +25,25 @@ function draw3D() {
   const h = cv.height;
   ctx.clearRect(0, 0, w, h);
 
-  // Sky-terrain gradient background
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, '#0f172a');
-  grad.addColorStop(1, '#1e293b');
+  // Clean Cupertino Studio Dark Stage
+  const grad = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w * 0.65);
+  grad.addColorStop(0, '#1c1c21');
+  grad.addColorStop(1, '#0d0d10');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // Draw reference spatial grid
-  ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
   ctx.lineWidth = 1;
   for (let g = -4; g <= 4; g++) {
-    const p1 = project(g * 36, -144, 0, w, h);
-    const p2 = project(g * 36, 144, 0, w, h);
+    const p1 = project(g * 38, -152, 0, w, h);
+    const p2 = project(g * 38, 152, 0, w, h);
     ctx.beginPath();
     ctx.moveTo(p1[0], p1[1]);
     ctx.lineTo(p2[0], p2[1]);
     ctx.stroke();
 
-    const q1 = project(-144, g * 36, 0, w, h);
-    const q2 = project(144, g * 36, 0, w, h);
+    const q1 = project(-152, g * 38, 0, w, h);
+    const q2 = project(152, g * 38, 0, w, h);
     ctx.beginPath();
     ctx.moveTo(q1[0], q1[1]);
     ctx.lineTo(q2[0], q2[1]);
@@ -58,7 +60,7 @@ function draw3D() {
     const parsed = JSON.parse(props.parcel.geojson);
     ring = parsed.coordinates[0].slice(0, -1);
   } catch {
-    // default square
+    // fallback
   }
 
   const lngs = ring.map((p) => p[0]);
@@ -70,12 +72,11 @@ function draw3D() {
   const span = Math.max(maxX - minX, maxY - minY, 0.0001);
 
   const elev = Math.min(72, Math.max(26, Number(props.parcel.elevation_m || 80) * 0.22));
-  const pts2d = ring.map((p) => [((p[0] - (minX + maxX) / 2) / span) * 190, ((p[1] - (minY + maxY) / 2) / span) * 190]);
+  const pts2d = ring.map((p) => [((p[0] - (minX + maxX) / 2) / span) * 185, ((p[1] - (minY + maxY) / 2) / span) * 185]);
 
   const baseProj = pts2d.map(([x, y]) => project(x, y, 0, w, h));
   const topProj = pts2d.map(([x, y]) => project(x, y, elev, w, h));
 
-  // Extruded side walls
   for (let i = 0; i < pts2d.length; i++) {
     const next = (i + 1) % pts2d.length;
     ctx.beginPath();
@@ -84,33 +85,31 @@ function draw3D() {
     ctx.lineTo(topProj[next][0], topProj[next][1]);
     ctx.lineTo(topProj[i][0], topProj[i][1]);
     ctx.closePath();
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(16, 185, 129, 0.42)' : 'rgba(5, 150, 105, 0.58)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(10, 132, 255, 0.28)' : 'rgba(48, 209, 88, 0.34)';
     ctx.fill();
-    ctx.strokeStyle = '#34d399';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
   }
 
-  // Top surface
   ctx.beginPath();
   topProj.forEach(([x, y], idx) => (idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
   ctx.closePath();
-  ctx.fillStyle = 'rgba(52, 211, 153, 0.45)';
+  ctx.fillStyle = 'rgba(48, 209, 88, 0.36)';
   ctx.fill();
-  ctx.strokeStyle = '#ecfdf5';
-  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Boundary stakes J1..Jn
   topProj.forEach(([x, y], idx) => {
     ctx.beginPath();
-    ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#ef4444';
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
     ctx.fill();
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 11px sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.font = '500 11px -apple-system, sans-serif';
     const raw = ring[idx];
-    ctx.fillText(`J${idx + 1}(${raw ? raw[0].toFixed(4) : ''})`, x + 7, y - 6);
+    ctx.fillText(`J${idx + 1} ${raw ? raw[0].toFixed(4) : ''}`, x + 8, y - 6);
   });
 }
 
@@ -121,13 +120,20 @@ function project(x: number, y: number, z: number, w: number, h: number): [number
   const sp = Math.sin(pitch.value);
   const rx = x * cy - y * sy;
   const ry = x * sy + y * cy;
-  const sx = w / 2 + rx;
-  const syScreen = h / 2 + 30 + ry * sp - z * cp;
-  return [sx, syScreen];
+  return [w / 2 + rx, h / 2 + 28 + ry * sp - z * cp];
+}
+
+function tick() {
+  if (props.parcel && autoRotate.value && !dragging) {
+    yaw.value += 0.0045;
+    draw3D();
+  }
+  rafId = requestAnimationFrame(tick);
 }
 
 function onDown(e: MouseEvent) {
   dragging = true;
+  autoRotate.value = false;
   lastX = e.clientX;
   lastY = e.clientY;
 }
@@ -143,65 +149,91 @@ function onUp() {
   dragging = false;
 }
 
-onMounted(() => draw3D());
-watch(() => props.parcel, () => setTimeout(draw3D, 20));
+onMounted(() => {
+  draw3D();
+  rafId = requestAnimationFrame(tick);
+});
+watch(
+  () => props.parcel,
+  () => {
+    autoRotate.value = true;
+    setTimeout(draw3D, 20);
+  }
+);
+onBeforeUnmount(() => cancelAnimationFrame(rafId));
 </script>
 
 <template>
-  <div v-if="parcel" class="fixed inset-0 z-[1000] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl border border-slate-200">
-      <div class="px-5 py-3.5 bg-slate-900 text-white flex justify-between items-center">
-        <div>
-          <span class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded mr-2">3D 数字孪生宗地权属模型</span>
-          <span class="font-bold">{{ parcel.title }}</span>
-        </div>
-        <button @click="emit('close')" class="text-slate-300 hover:text-white text-lg px-2">✕</button>
-      </div>
-      <div class="p-5 grid md:grid-cols-3 gap-4">
-        <div class="md:col-span-2">
-          <canvas
-            ref="canvasEl"
-            width="520"
-            height="330"
-            @mousedown="onDown"
-            @mousemove="onMove"
-            @mouseup="onUp"
-            @mouseleave="onUp"
-            class="w-full rounded-xl cursor-grab active:cursor-grabbing border border-slate-800"
-          ></canvas>
-          <div class="text-xs text-slate-500 mt-2 flex justify-between">
-            <span>🖱 按住鼠标拖拽可 360° 旋转俯仰查看宗地三维界址桩与地形高程拉伸</span>
-            <span>坐标系：CGCS2000 国家大地坐标系</span>
-          </div>
-        </div>
-        <div class="space-y-3 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <div>
-            <div class="text-slate-400">不动产/产权证号</div>
-            <div class="font-semibold text-slate-900 mt-0.5">{{ parcel.cert_no }}</div>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div class="bg-white p-2.5 rounded-lg border">
-              <div class="text-slate-400">核定宗地面积</div>
-              <div class="font-bold text-base text-gov-600">{{ parcel.area_mu }} 亩</div>
+  <Transition name="fade">
+    <div v-if="parcel" class="fixed inset-0 z-[1000] bg-black/45 backdrop-blur-md flex items-center justify-center p-4" @click.self="emit('close')">
+      <div class="bg-white rounded-[28px] max-w-3xl w-full overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.22)] border border-black/[0.06]">
+        <div class="px-6 py-4 border-b border-black/[0.06] flex justify-between items-center">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-full bg-[#F5F5F7] flex items-center justify-center text-[#1D1D1F]">
+              <Box class="w-4 h-4" />
             </div>
-            <div class="bg-white p-2.5 rounded-lg border">
-              <div class="text-slate-400">平均海拔高程</div>
-              <div class="font-bold text-base text-emerald-600">{{ parcel.elevation_m || 120 }} m</div>
+            <div>
+              <div class="text-[11px] text-[#86868B] font-medium">三维宗地空间模型 · CGCS2000</div>
+              <div class="font-semibold text-[15px] text-[#1D1D1F]">{{ parcel.title }}</div>
             </div>
           </div>
-          <div>
-            <div class="text-slate-400">权利人 / 所属行政村</div>
-            <div class="font-medium text-slate-800">{{ parcel.owner_name || parcel.seller_name }} · {{ parcel.region_name }} {{ parcel.village_name }}</div>
+          <button @click="emit('close')" class="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] flex items-center justify-center text-[#6E6E73] transition">
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <div class="p-6 grid md:grid-cols-3 gap-5">
+          <div class="md:col-span-2 relative">
+            <canvas
+              ref="canvasEl"
+              width="520"
+              height="330"
+              @mousedown="onDown"
+              @mousemove="onMove"
+              @mouseup="onUp"
+              @mouseleave="onUp"
+              class="w-full rounded-[20px] cursor-grab active:cursor-grabbing"
+            ></canvas>
+            <button
+              @click="autoRotate = !autoRotate"
+              class="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-white text-[11px] border border-white/15 hover:bg-white/25 inline-flex items-center gap-1"
+            >
+              <RotateCcw class="w-3 h-3" />
+              <span>{{ autoRotate ? '暂停环绕' : '自动环绕' }}</span>
+            </button>
           </div>
-          <div>
-            <div class="text-slate-400">法定规划用途</div>
-            <div class="font-medium text-slate-800">{{ parcel.land_use || parcel.category }}</div>
-          </div>
-          <div class="pt-2 border-t text-emerald-700 font-medium">
-            ✔ GIS 空间重叠拓扑核验通过（无压占生态红线及相邻宗地）
+
+          <div class="space-y-3.5 text-xs bg-[#F5F5F7] p-5 rounded-[20px] flex flex-col justify-between">
+            <div class="space-y-3">
+              <div>
+                <div class="text-[#86868B] text-[11px]">权属证书编号</div>
+                <div class="font-semibold text-[#1D1D1F] mt-0.5">{{ parcel.cert_no }}</div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="bg-white p-3 rounded-2xl border border-black/[0.04]">
+                  <div class="text-[#86868B] text-[11px]">核定面积</div>
+                  <div class="font-semibold text-base text-[#1D1D1F] tabular-nums mt-0.5">{{ parcel.area_mu }} 亩</div>
+                </div>
+                <div class="bg-white p-3 rounded-2xl border border-black/[0.04]">
+                  <div class="text-[#86868B] text-[11px]">平均高程</div>
+                  <div class="font-semibold text-base text-[#1D1D1F] tabular-nums mt-0.5">{{ parcel.elevation_m || 120 }} m</div>
+                </div>
+              </div>
+              <div>
+                <div class="text-[#86868B] text-[11px]">权利主体与行政区划</div>
+                <div class="font-medium text-[#1D1D1F] mt-0.5">{{ parcel.owner_name || parcel.seller_name }} · {{ parcel.region_name }} {{ parcel.village_name }}</div>
+              </div>
+              <div>
+                <div class="text-[#86868B] text-[11px]">规划用途</div>
+                <div class="font-medium text-[#1D1D1F] mt-0.5">{{ parcel.land_use || parcel.category }}</div>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-black/[0.06] text-[#1D8348] font-medium text-[11.5px]">
+              空间拓扑校验通过，四至界址闭合无重叠
+            </div>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  </Transition>
 </template>

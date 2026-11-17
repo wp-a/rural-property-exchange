@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
+import { Box, ShieldCheck, Plus } from 'lucide-vue-next';
 import { apiGet, apiPost } from '../api/client';
 import { sessionState, showToast } from '../stores/session';
 import GisMapPanel from '../components/GisMapPanel.vue';
@@ -52,7 +53,7 @@ async function publishDemand() {
   }
   await apiPost('/api/supply-demands', demandForm);
   demandForm.title = '';
-  showToast('供需意向已标注至 GIS 地图并对外发布！');
+  showToast('供需意向已登记至空间地图');
   await loadAll();
 }
 
@@ -62,7 +63,7 @@ async function applyMortgageLoan() {
     applicantId: sessionState.currentUser.id,
     applicantName: sessionState.currentUser.name,
   });
-  showToast(`抵押贷款授信已生成！自动核发电子他项权证：${res.encumbranceCertNo}`);
+  showToast(`已生成授信方案与电子他项权证：${res.encumbranceCertNo}`);
   await loadAll();
 }
 
@@ -70,167 +71,190 @@ onMounted(() => loadAll());
 </script>
 
 <template>
-  <div class="space-y-5">
-    <div class="bg-white p-3 rounded-xl border border-slate-200 flex flex-wrap gap-2">
-      <button
-        v-for="t in [
-          { key: 'parcels', label: '🗂 我的产权档案 & 3D权属轨迹 (第19-20项)' },
-          { key: 'trades', label: '📑 我的交易与电子鉴证书下载 (第2-4/21-23项)' },
-          { key: 'demands', label: '📍 GIS地图供需意向发布 (第24-25项)' },
-          { key: 'finance', label: '🏦 产权抵押贷款与他项权证管理 (第26-28项)' },
-        ]"
-        :key="t.key"
-        @click="activeTab = t.key as any"
-        :class="activeTab === t.key ? 'bg-gov-600 text-white' : 'text-slate-700 hover:bg-slate-100'"
-        class="px-3.5 py-2 rounded-lg text-xs font-semibold transition"
-      >
-        {{ t.label }}
-      </button>
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight text-[#1D1D1F]">我的产权与金融服务</h1>
+        <p class="text-xs text-[#86868B] mt-0.5">管理名下确权宗地、电子交易鉴证书、供需意向及他项权抵押融资</p>
+      </div>
+
+      <div class="apple-segmented">
+        <button
+          v-for="t in [
+            { key: 'parcels', label: '产权档案' },
+            { key: 'trades', label: '交易与鉴证书' },
+            { key: 'demands', label: '供需发布' },
+            { key: 'finance', label: '抵押融资' },
+          ]"
+          :key="t.key"
+          @click="activeTab = t.key as any"
+          :class="activeTab === t.key ? 'apple-seg-btn-active' : ''"
+          class="apple-seg-btn"
+        >
+          {{ t.label }}
+        </button>
+      </div>
     </div>
 
-    <!-- 1. 产权档案与权属变更轨迹 -->
-    <div v-if="activeTab === 'parcels'" class="space-y-4">
-      <GisMapPanel :parcels="parcels" height-class="h-[320px]" @open3d="(p) => (active3d = p)" />
-      <div class="grid md:grid-cols-2 gap-4">
-        <div v-for="p in parcels" :key="p.id" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-2.5">
-          <div class="flex justify-between items-start">
+    <!-- 1. 产权档案 -->
+    <div v-if="activeTab === 'parcels'" class="space-y-6">
+      <GisMapPanel :parcels="parcels" height-class="h-[340px]" @open3d="(p) => (active3d = p)" />
+      <div class="grid md:grid-cols-2 gap-5">
+        <div v-for="p in parcels" :key="p.id" class="apple-card apple-card-hover p-6 space-y-4">
+          <div class="flex justify-between items-start gap-3">
             <div>
-              <span class="text-[11px] bg-blue-50 text-gov-600 px-2 py-0.5 rounded font-semibold">{{ p.category }}</span>
-              <h4 class="font-bold text-slate-900 mt-1">{{ p.title }}</h4>
-              <div class="text-xs text-slate-500">权属证号：{{ p.cert_no }}</div>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#F5F5F7] text-[#6E6E73] font-medium">{{ p.category }}</span>
+              <h4 class="font-semibold text-[16px] text-[#1D1D1F] mt-2">{{ p.title }}</h4>
+              <div class="text-xs text-[#86868B] mt-0.5">{{ p.cert_no }}</div>
             </div>
-            <button @click="active3d = p" class="px-3 py-1.5 bg-emerald-600 text-white text-xs rounded-lg hover:bg-emerald-700 font-medium">
-              3D 地块模型
+            <button @click="active3d = p" class="apple-btn-secondary py-1.5 text-xs shrink-0">
+              <Box class="w-3.5 h-3.5" />
+              <span>三维模型</span>
             </button>
           </div>
-          <div class="grid grid-cols-3 gap-2 text-xs bg-slate-50 p-2.5 rounded-lg">
-            <div>面积：<b>{{ p.area_mu }} 亩</b></div>
-            <div>GIS估值：<b>¥{{ (p.assessed_value / 10000).toFixed(1) }}万</b></div>
-            <div>状态：<b>{{ p.status }}</b></div>
+          <div class="grid grid-cols-3 gap-3 bg-[#F5F5F7] p-3.5 rounded-2xl text-xs">
+            <div>
+              <div class="text-[#86868B]">核定面积</div>
+              <div class="font-semibold text-[#1D1D1F] tabular-nums mt-0.5">{{ p.area_mu }} 亩</div>
+            </div>
+            <div>
+              <div class="text-[#86868B]">空间估值</div>
+              <div class="font-semibold text-[#1D1D1F] tabular-nums mt-0.5">¥{{ (p.assessed_value / 10000).toFixed(1) }} 万</div>
+            </div>
+            <div>
+              <div class="text-[#86868B]">权属状态</div>
+              <div class="font-semibold text-[#1D1D1F] mt-0.5">{{ p.status }}</div>
+            </div>
           </div>
-          <div class="text-xs space-y-1 border-t pt-2">
-            <div class="text-slate-400 font-medium">GIS 权属变更历史轨迹：</div>
-            <div v-for="(h, i) in p.history" :key="i" class="text-slate-600 flex justify-between">
-              <span>• {{ h.date }} {{ h.event }}</span>
-              <span class="text-slate-400">{{ h.actor }}</span>
+          <div class="space-y-1.5 pt-1 text-xs">
+            <div class="text-[#86868B] font-medium">权属变更记录</div>
+            <div v-for="(h, i) in p.history" :key="i" class="text-[#6E6E73] flex justify-between">
+              <span>{{ h.date }} · {{ h.event }}</span>
+              <span class="text-[#86868B]">{{ h.actor }}</span>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 2. 我的交易跟踪与电子交易鉴证书 -->
-    <div v-if="activeTab === 'trades'" class="grid lg:grid-cols-2 gap-5">
-      <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-        <h3 class="font-bold text-sm text-slate-900">📋 我参与的竞拍/协议报名及保证金进度</h3>
-        <div v-for="e in workbench.enrollments" :key="e.id" class="p-3 rounded-lg border bg-slate-50 text-xs space-y-1">
-          <div class="font-bold text-slate-900">{{ e.listing_title }}</div>
-          <div class="flex justify-between text-slate-600">
-            <span>报名审核：<b>{{ e.audit_status }}</b></span>
-            <span>保证金（¥{{ Number(e.deposit_amount).toLocaleString() }}）：<b class="text-gov-600">{{ e.deposit_status }}</b></span>
+    <!-- 2. 交易进度与鉴证书 -->
+    <div v-if="activeTab === 'trades'" class="grid lg:grid-cols-2 gap-6">
+      <div class="apple-card p-6 space-y-4">
+        <h3 class="font-semibold text-[16px] text-[#1D1D1F]">项目报名与保证金记录</h3>
+        <div v-for="e in workbench.enrollments" :key="e.id" class="p-4 rounded-2xl bg-[#F5F5F7] text-xs space-y-1.5">
+          <div class="font-semibold text-[13.5px] text-[#1D1D1F]">{{ e.listing_title }}</div>
+          <div class="flex justify-between text-[#6E6E73] tabular-nums">
+            <span>资格审核：{{ e.audit_status }}</span>
+            <span>保证金 ¥{{ Number(e.deposit_amount).toLocaleString() }} · <strong class="text-[#1D1D1F]">{{ e.deposit_status }}</strong></span>
           </div>
         </div>
       </div>
 
-      <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-        <h3 class="font-bold text-sm text-slate-900">📜 生效《电子交易鉴证书》档案库（附GIS宗地图及防伪二维码）</h3>
-        <div v-for="c in certificates" :key="c.id" class="p-3.5 rounded-xl border border-amber-300 bg-amber-50/40 flex justify-between items-center">
-          <div class="text-xs space-y-1">
-            <div class="font-bold text-red-700">{{ c.cert_no }}</div>
-            <div class="font-semibold text-slate-900">{{ c.title }}</div>
-            <div class="text-slate-500">受让方：{{ c.transferee }} ｜ 金额：¥{{ Number(c.amount).toLocaleString() }}</div>
+      <div class="apple-card p-6 space-y-4">
+        <h3 class="font-semibold text-[16px] text-[#1D1D1F]">生效电子交易鉴证书</h3>
+        <div
+          v-for="c in certificates"
+          :key="c.id"
+          class="p-4 rounded-2xl border border-black/[0.06] bg-[#FFFCF7] flex justify-between items-center gap-4"
+        >
+          <div class="text-xs space-y-1 min-w-0">
+            <div class="font-semibold text-[#B91C1C]">{{ c.cert_no }}</div>
+            <div class="font-semibold text-[13.5px] text-[#1D1D1F] truncate">{{ c.title }}</div>
+            <div class="text-[#6E6E73] tabular-nums">{{ c.transferee }} · ¥{{ Number(c.amount).toLocaleString() }}</div>
           </div>
-          <button
-            @click="activeCert = c"
-            class="px-3 py-1.5 bg-red-700 text-white text-xs rounded-lg hover:bg-red-800 font-medium shrink-0"
-          >
-            查看/打印证书
+          <button @click="activeCert = c" class="apple-btn-dark py-1.5 text-xs shrink-0">
+            <ShieldCheck class="w-3.5 h-3.5" />
+            <span>调阅证书</span>
           </button>
         </div>
       </div>
     </div>
 
-    <!-- 3. 供需地图意向发布 -->
-    <div v-if="activeTab === 'demands'" class="grid lg:grid-cols-3 gap-5">
-      <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3 text-xs">
-        <h3 class="font-bold text-sm text-slate-900">➕ 发布产权供应/求购意向（自动标注GIS地块）</h3>
-        <select v-model="demandForm.type" class="w-full px-3 py-2 border rounded-lg">
-          <option value="demand">求购/求租意向</option>
-          <option value="supply">产权供应预发布</option>
+    <!-- 3. 供需发布 -->
+    <div v-if="activeTab === 'demands'" class="grid lg:grid-cols-3 gap-6">
+      <div class="apple-card p-6 space-y-3.5 text-xs">
+        <h3 class="font-semibold text-[15px] text-[#1D1D1F]">登记供需意向</h3>
+        <select v-model="demandForm.type" class="apple-input">
+          <option value="demand">求购 / 求租需求</option>
+          <option value="supply">产权供应预登记</option>
         </select>
-        <input v-model="demandForm.title" placeholder="例如：求租章丘区连片150亩林果地..." class="w-full px-3 py-2 border rounded-lg" />
-        <div class="grid grid-cols-2 gap-2">
-          <input v-model.number="demandForm.areaMu" type="number" placeholder="面积(亩)" class="px-3 py-2 border rounded-lg" />
-          <input v-model.number="demandForm.budgetPrice" type="number" placeholder="预算总额(元)" class="px-3 py-2 border rounded-lg" />
+        <input v-model="demandForm.title" placeholder="意向标题（如：求租连片150亩林果地）" class="apple-input" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <input v-model.number="demandForm.areaMu" type="number" placeholder="面积(亩)" class="apple-input tabular-nums" />
+          <input v-model.number="demandForm.budgetPrice" type="number" placeholder="预算(元)" class="apple-input tabular-nums" />
         </div>
-        <button @click="publishDemand" class="w-full py-2 bg-gov-600 text-white font-semibold rounded-lg hover:bg-gov-700">
-          立即标注至 GIS 供需大厅
+        <button @click="publishDemand" class="w-full apple-btn-primary">
+          <Plus class="w-4 h-4" />
+          <span>发布至空间供需库</span>
         </button>
       </div>
       <div class="lg:col-span-2 space-y-3">
-        <div v-for="sd in extras.supplyDemands" :key="sd.id" class="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-center text-xs">
-          <div>
-            <span :class="sd.type === 'demand' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'" class="px-2 py-0.5 rounded font-bold mr-2">
-              {{ sd.type === 'demand' ? '求购意向' : '供应挂牌' }}
-            </span>
-            <span class="font-bold text-sm text-slate-900">{{ sd.title }}</span>
-            <div class="text-slate-500 mt-1">
-              区域：{{ sd.region_name }} ｜ 品种：{{ sd.category }} ｜ 规模：{{ sd.area_mu }} 亩 ｜ 联系人：{{ sd.contact_name }}（{{ sd.contact_phone }}）
+        <div v-for="sd in extras.supplyDemands" :key="sd.id" class="apple-card p-5 flex justify-between items-center gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span
+                :class="sd.type === 'demand' ? 'bg-[#0071E3]/10 text-[#0071E3]' : 'bg-[#30D158]/15 text-[#1D8348]'"
+                class="apple-badge"
+              >
+                {{ sd.type === 'demand' ? '求购' : '供应' }}
+              </span>
+              <span class="font-semibold text-[14.5px] text-[#1D1D1F]">{{ sd.title }}</span>
+            </div>
+            <div class="text-xs text-[#6E6E73] tabular-nums">
+              {{ sd.region_name }} · {{ sd.category }} · {{ sd.area_mu }} 亩 · {{ sd.contact_name }}（{{ sd.contact_phone }}）
             </div>
           </div>
-          <div class="text-right font-bold text-gov-600 text-sm">¥{{ (sd.budget_price / 10000).toFixed(1) }} 万</div>
+          <div class="text-base font-semibold text-[#1D1D1F] tabular-nums shrink-0">¥{{ (sd.budget_price / 10000).toFixed(1) }} 万</div>
         </div>
       </div>
     </div>
 
-    <!-- 4. 抵押贷款与他项权证 -->
-    <div v-if="activeTab === 'finance'" class="grid lg:grid-cols-3 gap-5">
-      <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3 text-xs">
-        <h3 class="font-bold text-sm text-slate-900">🏦 在线申请农村产权抵押融资</h3>
+    <!-- 4. 抵押融资 -->
+    <div v-if="activeTab === 'finance'" class="grid lg:grid-cols-3 gap-6">
+      <div class="apple-card p-6 space-y-3.5 text-xs">
+        <h3 class="font-semibold text-[15px] text-[#1D1D1F]">申请产权抵押融资</h3>
         <div>
-          <label class="text-slate-500 block mb-1">选择名下或已竞得 GIS 产权宗地</label>
-          <select v-model="loanForm.parcelId" class="w-full px-3 py-2 border rounded-lg bg-white">
+          <label class="text-[#86868B] block mb-1">选择拟抵押宗地</label>
+          <select v-model="loanForm.parcelId" class="apple-input">
             <option v-for="p in parcels" :key="p.id" :value="p.id">
-              {{ p.title }}（GIS评估 ¥{{ (p.assessed_value / 10000).toFixed(1) }}万）
+              {{ p.title }}（评估 ¥{{ (p.assessed_value / 10000).toFixed(1) }}万）
             </option>
           </select>
         </div>
         <div>
-          <label class="text-slate-500 block mb-1">合作金融机构</label>
-          <input v-model="loanForm.bankName" class="w-full px-3 py-2 border rounded-lg" />
+          <label class="text-[#86868B] block mb-1">合作银行</label>
+          <input v-model="loanForm.bankName" class="apple-input" />
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="text-slate-500 block mb-1">申请授信金额(元)</label>
-            <input v-model.number="loanForm.loanAmount" type="number" class="w-full px-3 py-2 border rounded-lg" />
+            <label class="text-[#86868B] block mb-1">申请额度(元)</label>
+            <input v-model.number="loanForm.loanAmount" type="number" class="apple-input tabular-nums" />
           </div>
           <div>
-            <label class="text-slate-500 block mb-1">期限(月)</label>
-            <input v-model.number="loanForm.termMonths" type="number" class="w-full px-3 py-2 border rounded-lg" />
+            <label class="text-[#86868B] block mb-1">期限(月)</label>
+            <input v-model.number="loanForm.termMonths" type="number" class="apple-input tabular-nums" />
           </div>
         </div>
-        <button @click="applyMortgageLoan" class="w-full py-2 bg-emerald-600 text-white font-semibold rounded-lg hover:bg-emerald-700">
-          提交评估并签发《电子他项权证》
-        </button>
+        <button @click="applyMortgageLoan" class="w-full apple-btn-primary">提交评估并核发他项权证</button>
       </div>
 
-      <div class="lg:col-span-2 space-y-3">
-        <div v-for="ln in extras.loans" :key="ln.id" class="bg-white p-4 rounded-xl border border-slate-200 space-y-2 text-xs">
-          <div class="flex justify-between items-start">
-            <div>
-              <div class="text-emerald-700 font-bold">电子他项权证号：{{ ln.encumbrance_cert_no }}</div>
-              <div class="font-bold text-sm text-slate-900 mt-0.5">抵押宗地：{{ ln.parcel_title }}</div>
-              <div class="text-slate-500">贷款银行：{{ ln.bank_name }} ｜ 权证状态：<b class="text-amber-600">{{ ln.status === 'pledging' ? '抵押存续中' : '已解押' }}</b></div>
+      <div class="lg:col-span-2 space-y-4">
+        <div v-for="ln in extras.loans" :key="ln.id" class="apple-card p-6 space-y-4 text-xs">
+          <div class="flex justify-between items-start gap-4">
+            <div class="space-y-1">
+              <div class="text-[#1D8348] font-medium">{{ ln.encumbrance_cert_no }}</div>
+              <div class="font-semibold text-[15px] text-[#1D1D1F]">{{ ln.parcel_title }}</div>
+              <div class="text-[#6E6E73]">{{ ln.bank_name }} · {{ ln.status === 'pledging' ? '抵押存续中' : '已解押' }}</div>
             </div>
             <div class="text-right">
-              <div class="text-slate-400">获批授信额度</div>
-              <div class="text-lg font-extrabold text-emerald-600">¥{{ Number(ln.loan_amount).toLocaleString() }}</div>
+              <div class="text-[#86868B]">授信额度</div>
+              <div class="text-xl font-semibold text-[#1D1D1F] tabular-nums mt-0.5">¥{{ Number(ln.loan_amount).toLocaleString() }}</div>
             </div>
           </div>
-          <div class="grid grid-cols-3 gap-2 pt-2 border-t">
-            <div v-for="rp in ln.repaymentPlan" :key="rp.period" class="bg-slate-50 p-2 rounded">
-              <div class="font-semibold">{{ rp.period }}</div>
-              <div class="text-slate-500">本息 ¥{{ (rp.principal + rp.interest).toLocaleString() }} · {{ rp.status }}</div>
+          <div class="grid grid-cols-3 gap-2.5 pt-2 border-t border-black/[0.05]">
+            <div v-for="rp in ln.repaymentPlan" :key="rp.period" class="bg-[#F5F5F7] p-3 rounded-2xl tabular-nums">
+              <div class="font-medium text-[#1D1D1F]">{{ rp.period }}</div>
+              <div class="text-[#6E6E73] mt-0.5">¥{{ (rp.principal + rp.interest).toLocaleString() }} · {{ rp.status }}</div>
             </div>
           </div>
         </div>
