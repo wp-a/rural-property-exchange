@@ -1,19 +1,29 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
-import { Download, Check, ShieldCheck, AlertCircle, Plus } from 'lucide-vue-next';
+import { Download, Check, ShieldCheck, AlertCircle, Plus, Search, Clock } from 'lucide-vue-next';
 import { apiGet, apiPost } from '../api/client';
 import { showToast, refreshWorkbenchSummary } from '../stores/session';
 import GisMapPanel from '../components/GisMapPanel.vue';
 import CertificateModal from '../components/CertificateModal.vue';
 
-const tab = ref<'audit' | 'contracts' | 'gis' | 'publish'>('audit');
+const tab = ref<'audit' | 'contracts' | 'ledger' | 'gis' | 'archives' | 'publish'>('audit');
 const listings = ref<any[]>([]);
 const parcels = ref<any[]>([]);
 const contracts = ref<any[]>([]);
 const certificates = ref<any[]>([]);
 const adminEnrollments = ref<any[]>([]);
+const workflowRules = ref<any[]>([]);
 const activeCert = ref<any | null>(null);
 const selectedSeal = ref('SEAL_EXCHANGE');
+
+// 资金流水查询状态 (第35-37/44项)
+const ledgerFilter = reactive({ voucher: '', region: '', category: '', startDate: '' });
+const ledgerData = ref<any>({ transactions: [], totalDepositVolume: 0, totalSettledVolume: 0 });
+
+// 时空档案与智能预警中心状态 (第59/67/68项)
+const archiveQuery = reactive({ q: '', lng: '', lat: '' });
+const archives = ref<any[]>([]);
+const alertsCenter = ref<any>({ unpaidAlerts: [], slaAlerts: [], contractExpiryAlerts: [], certInspectCandidates: [] });
 
 const gisForm = reactive({
   title: '彩石街道新申报流转果园地块',
@@ -49,17 +59,58 @@ const pubForm = reactive({
 });
 
 async function loadAdminData() {
-  const [ov, ct, ce, enr] = await Promise.all([
+  const [ov, ct, ce, enr, wf] = await Promise.all([
     apiGet('/api/portal/overview'),
     apiGet('/api/contracts'),
     apiGet('/api/certificates'),
     apiGet('/api/admin/enrollments'),
+    apiGet('/api/workflow-rules'),
   ]);
   listings.value = ov.listings || [];
   parcels.value = ov.parcels || [];
   contracts.value = ct.contracts || [];
   certificates.value = ce.certificates || [];
   adminEnrollments.value = enr.enrollments || [];
+  workflowRules.value = wf.rules || [];
+}
+
+async function loadLedger() {
+  const q = new URLSearchParams();
+  if (ledgerFilter.voucher) q.set('voucher', ledgerFilter.voucher);
+  if (ledgerFilter.region) q.set('region', ledgerFilter.region);
+  if (ledgerFilter.category) q.set('category', ledgerFilter.category);
+  if (ledgerFilter.startDate) q.set('startDate', ledgerFilter.startDate);
+  ledgerData.value = await apiGet(`/api/ledger/transactions?${q.toString()}`);
+}
+
+async function loadArchivesAndAlerts() {
+  const q = new URLSearchParams();
+  if (archiveQuery.q) q.set('q', archiveQuery.q);
+  if (archiveQuery.lng && archiveQuery.lat) {
+    q.set('lng', String(archiveQuery.lng));
+    q.set('lat', String(archiveQuery.lat));
+  }
+  const [arcRes, alRes] = await Promise.all([apiGet(`/api/archives/search?${q.toString()}`), apiGet('/api/alerts/center')]);
+  archives.value = arcRes.archives || [];
+  alertsCenter.value = alRes;
+}
+
+async function startAnnualInspect(parcelId: string) {
+  const res = await apiPost('/api/alerts/annual-inspect', { parcelId });
+  showToast(`已发起权证年检代办工单（${res.certNo}）`);
+  await loadArchivesAndAlerts();
+}
+
+async function toggleWorkflowRule(ruleId: string) {
+  await apiPost(`/api/workflow-rules/${ruleId}/toggle`);
+  showToast('审批流与跨区域权限规则已实时生效');
+  await loadAdminData();
+}
+
+async function approvePreListing(id: string) {
+  await apiPost(`/api/listings/${id}/approve-prelisting`, { targetMode: 'auction' });
+  showToast('预挂牌意向审核通过，已转为正式公开竞价项目');
+  await loadAdminData();
 }
 
 async function auditEnrollment(id: string, auditStatus: 'approved' | 'rejected') {
@@ -150,6 +201,8 @@ async function publishNewListing() {
 
 onMounted(() => {
   loadAdminData();
+  loadLedger();
+  loadArchivesAndAlerts();
   runGisConflictCheck();
 });
 </script>
@@ -158,31 +211,27 @@ onMounted(() => {
   <div class="space-y-6">
     <div class="flex flex-wrap justify-between items-center gap-4">
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-[#1D1D1F]">交易管理与空间核验</h1>
-        <p class="text-xs text-[#86868B] mt-0.5">保证金监控、电子合同签章清算、空间权属冲突校验与项目挂牌</p>
+        <h1 class="text-2xl font-semibold tracking-tight text-[#1D1D1F]">交易管理与监管中枢</h1>
+        <p class="text-xs text-[#86868B] mt-0.5">保证金监控、合同签章清算、多维交易流水、空间拓扑校验、时空档案与预警中心</p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="apple-segmented">
-          <button
-            v-for="t in [
-              { key: 'audit', label: '保证金与报名' },
-              { key: 'contracts', label: '合同签章清算' },
-              { key: 'gis', label: '空间拓扑校验' },
-              { key: 'publish', label: '发布与权限' },
-            ]"
-            :key="t.key"
-            @click="tab = t.key as any"
-            :class="tab === t.key ? 'apple-seg-btn-active' : ''"
-            class="apple-seg-btn"
-          >
-            {{ t.label }}
-          </button>
-        </div>
-        <a href="/api/reports/ledger.csv" target="_blank" class="apple-btn-secondary py-1.5 text-xs">
-          <Download class="w-3.5 h-3.5" />
-          <span>导出台账</span>
-        </a>
+      <div class="apple-segmented overflow-x-auto">
+        <button
+          v-for="t in [
+            { key: 'audit', label: '保证金与报名' },
+            { key: 'contracts', label: '合同签章' },
+            { key: 'ledger', label: '资金流水与报表' },
+            { key: 'gis', label: '空间拓扑校验' },
+            { key: 'archives', label: '时空档案与预警' },
+            { key: 'publish', label: '预挂牌与流程权限' },
+          ]"
+          :key="t.key"
+          @click="tab = t.key as any"
+          :class="tab === t.key ? 'apple-seg-btn-active' : ''"
+          class="apple-seg-btn"
+        >
+          {{ t.label }}
+        </button>
       </div>
     </div>
 
@@ -226,6 +275,9 @@ onMounted(() => {
             <div class="flex flex-wrap gap-2 pt-1">
               <button v-if="e.audit_status === 'pending'" @click="auditEnrollment(e.id, 'approved')" class="apple-btn-primary py-1 px-3 text-xs">
                 通过资格
+              </button>
+              <button v-if="e.audit_status === 'pending'" @click="auditEnrollment(e.id, 'rejected')" class="apple-btn-secondary bg-white py-1 px-3 text-xs text-[#D92D20]">
+                拒绝
               </button>
               <button v-if="e.deposit_status === 'unpaid'" @click="freezeDepositAdmin(e.id)" class="apple-btn-dark py-1 px-3 text-xs">
                 确认凭证并冻结
@@ -278,7 +330,71 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- 3. 空间拓扑重叠校验 -->
+    <!-- 3. 资金清算流水多维度查询与动态报表导出 (第9/35-37/44项) -->
+    <div v-if="tab === 'ledger'" class="space-y-5">
+      <div class="apple-card p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1">
+          <input v-model="ledgerFilter.voucher" @keyup.enter="loadLedger" placeholder="查询流水号或项目编号..." class="apple-input w-52 py-1.5" />
+          <select v-model="ledgerFilter.region" @change="loadLedger" class="apple-input w-auto py-1.5">
+            <option value="">全部GIS区域</option>
+            <option value="历城区">历城区</option>
+            <option value="章丘区">章丘区</option>
+            <option value="长清区">长清区</option>
+            <option value="莱芜区">莱芜区</option>
+          </select>
+          <select v-model="ledgerFilter.category" @change="loadLedger" class="apple-input w-auto py-1.5">
+            <option value="">全部交易品种</option>
+            <option value="农村土地经营权">农村土地经营权</option>
+            <option value="林权">林权</option>
+            <option value="水面养殖权">水面养殖权</option>
+          </select>
+          <input v-model="ledgerFilter.startDate" @change="loadLedger" type="date" class="apple-input w-auto py-1.5 tabular-nums" />
+          <button @click="loadLedger" class="apple-btn-primary py-1.5">查询流水</button>
+        </div>
+        <div class="flex gap-2">
+          <a :href="`/api/reports/ledger.csv?region=${encodeURIComponent(ledgerFilter.region)}`" target="_blank" class="apple-btn-secondary py-1.5 text-xs">
+            <Download class="w-3.5 h-3.5" />
+            <span>导出保证金台账</span>
+          </a>
+          <a :href="`/api/reports/contracts.csv?region=${encodeURIComponent(ledgerFilter.region)}`" target="_blank" class="apple-btn-dark py-1.5 text-xs">
+            <Download class="w-3.5 h-3.5" />
+            <span>导出合同结算明细</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="apple-card overflow-hidden">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#F5F5F7] text-[#86868B] font-medium border-b border-black/[0.05]">
+            <tr>
+              <th class="px-5 py-3">流水/凭证号</th>
+              <th class="px-5 py-3">类型</th>
+              <th class="px-5 py-3">关联项目与GIS区域</th>
+              <th class="px-5 py-3">缴款/结算主体</th>
+              <th class="px-5 py-3">金额</th>
+              <th class="px-5 py-3">状态</th>
+              <th class="px-5 py-3">时间</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/[0.05] tabular-nums">
+            <tr v-for="tx in ledgerData.transactions" :key="tx.id + tx.flow_type" class="hover:bg-[#F5F5F7]/60">
+              <td class="px-5 py-3.5 font-mono text-[#1D1D1F]">{{ tx.serial_no }}</td>
+              <td class="px-5 py-3.5">{{ tx.flow_type }}</td>
+              <td class="px-5 py-3.5">
+                <div class="font-medium text-[#1D1D1F]">{{ tx.project_title }}</div>
+                <div class="text-[11px] text-[#86868B]">{{ tx.region_name }} · {{ tx.category }}</div>
+              </td>
+              <td class="px-5 py-3.5">{{ tx.payer_name }}</td>
+              <td class="px-5 py-3.5 font-semibold text-[#1D1D1F]">¥{{ Number(tx.amount).toLocaleString() }}</td>
+              <td class="px-5 py-3.5">{{ tx.status }}</td>
+              <td class="px-5 py-3.5 text-[#86868B]">{{ tx.tx_time?.slice(0, 16).replace('T', ' ') }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. 空间拓扑重叠校验 -->
     <div v-if="tab === 'gis'" class="space-y-6">
       <GisMapPanel :parcels="parcels" :enable-draw="true" height-class="h-[360px]" @polygon-drawn="onPolygonDrawn" />
 
@@ -333,35 +449,147 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- 4. 项目发布与权限 -->
-    <div v-if="tab === 'publish'" class="grid lg:grid-cols-2 gap-6 text-xs">
-      <div class="apple-card p-6 space-y-4">
-        <h3 class="font-semibold text-[15px] text-[#1D1D1F]">发布新挂牌项目</h3>
-        <select v-model="pubForm.parcelId" class="apple-input">
-          <option v-for="p in parcels" :key="p.id" :value="p.id">{{ p.region_name }} · {{ p.title }}（{{ p.area_mu }}亩）</option>
-        </select>
-        <input v-model="pubForm.title" placeholder="挂牌标题（留空按宗地自动生成）" class="apple-input" />
-        <div class="grid grid-cols-3 gap-2.5">
-          <select v-model="pubForm.tradeMode" class="apple-input">
-            <option value="auction">公开竞价</option>
-            <option value="agreement">协议流转</option>
-            <option value="pre_listing">预挂牌</option>
-          </select>
-          <input v-model.number="pubForm.startPrice" type="number" placeholder="起始价(元)" class="apple-input tabular-nums" />
-          <input v-model.number="pubForm.leaseYears" type="number" placeholder="年限" class="apple-input tabular-nums" />
+    <!-- 5. 时空电子档案管家 & 智能预警与权证年检代办中心 (第59/67/68项) -->
+    <div v-if="tab === 'archives'" class="grid lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 apple-card p-6 space-y-4 text-xs">
+        <div class="flex justify-between items-center">
+          <h3 class="font-semibold text-[15px] text-[#1D1D1F]">时空电子档案检索库</h3>
+          <button
+            @click="
+              archiveQuery.lng = '117.24';
+              archiveQuery.lat = '36.65';
+              loadArchivesAndAlerts();
+            "
+            class="text-[#0071E3] font-medium hover:underline"
+          >
+            示例：按历城坐标圈检索
+          </button>
         </div>
-        <button @click="publishNewListing" class="apple-btn-primary">
-          <Plus class="w-4 h-4" />
-          <span>发布至交易大厅</span>
-        </button>
+        <div class="grid sm:grid-cols-4 gap-2">
+          <input v-model="archiveQuery.q" @keyup.enter="loadArchivesAndAlerts" placeholder="项目编号/证号/村名" class="apple-input sm:col-span-2 py-1.5" />
+          <input v-model="archiveQuery.lng" placeholder="中心经度(如117.24)" class="apple-input py-1.5 tabular-nums" />
+          <div class="flex gap-1.5">
+            <input v-model="archiveQuery.lat" placeholder="纬度(36.65)" class="apple-input py-1.5 tabular-nums" />
+            <button @click="loadArchivesAndAlerts" class="apple-btn-primary px-3 py-1.5">
+              <Search class="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 max-h-[430px] overflow-y-auto pr-1">
+          <div v-for="arc in archives" :key="arc.id" class="p-4 rounded-2xl bg-[#F5F5F7] space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="font-mono text-[#86868B]">{{ arc.archive_no }} · {{ arc.archive_type }}</span>
+              <span class="tabular-nums text-[#6E6E73]">
+                ({{ arc.lng }}, {{ arc.lat }})
+                <template v-if="arc.distanceKm !== undefined"> · 距中心 {{ arc.distanceKm }} km</template>
+              </span>
+            </div>
+            <div class="font-semibold text-[13.5px] text-[#1D1D1F]">{{ arc.title }}</div>
+            <div class="text-[#6E6E73]">归档要件：{{ arc.attachments?.join('、') || '全流程电子卷宗已归集' }}</div>
+          </div>
+        </div>
       </div>
 
-      <div class="apple-card p-6 space-y-3">
-        <h3 class="font-semibold text-[15px] text-[#1D1D1F]">角色权限与空间范围分级</h3>
-        <div class="p-3.5 bg-[#F5F5F7] rounded-2xl"><strong class="text-[#1D1D1F]">普通交易主体</strong>：门户报名、上传缴款凭证、名下产权与电子证照调阅。</div>
-        <div class="p-3.5 bg-[#F5F5F7] rounded-2xl"><strong class="text-[#1D1D1F]">村级初审岗（行政村网格）</strong>：本村集体成员身份与回建房权属初审、村务电子栏发布。</div>
-        <div class="p-3.5 bg-[#F5F5F7] rounded-2xl"><strong class="text-[#1D1D1F]">区级复审岗（区县边界）</strong>：区内资格复审、跨区域交易会签与保证金督办。</div>
-        <div class="p-3.5 bg-[#F5F5F7] rounded-2xl"><strong class="text-[#1D1D1F]">市级终审岗（全域权限）</strong>：自然资源规划核验、电子签章清算、签发《交易鉴证书》。</div>
+      <div class="lg:col-span-5 space-y-5 text-xs">
+        <div class="apple-card p-6 space-y-3">
+          <div class="flex items-center gap-2">
+            <Clock class="w-4 h-4 text-[#D97706]" />
+            <h3 class="font-semibold text-[15px] text-[#1D1D1F]">合同到期续签与超期预警中心</h3>
+          </div>
+          <div v-for="exp in alertsCenter.contractExpiryAlerts" :key="exp.id" class="p-3.5 rounded-2xl bg-[#FFF4E5] text-[#B45309] space-y-1">
+            <div class="font-semibold">{{ exp.contractNo }} · 到期日 {{ exp.expireDate }}</div>
+            <div>{{ exp.title }}</div>
+            <div class="text-[11px] opacity-85">{{ exp.suggestion }}</div>
+          </div>
+          <div v-for="sla in alertsCenter.slaAlerts" :key="sla.id" class="p-3.5 rounded-2xl bg-[#FEECEC] text-[#D92D20] space-y-0.5">
+            <div class="font-semibold">15工作日督办预警 · {{ sla.case_no }}</div>
+            <div>{{ sla.village_name }} {{ sla.house_address }}（申请人 {{ sla.applicant_name }}）</div>
+          </div>
+        </div>
+
+        <div class="apple-card p-6 space-y-3">
+          <h3 class="font-semibold text-[15px] text-[#1D1D1F]">农林权证年度检验在线代办</h3>
+          <div v-for="cand in alertsCenter.certInspectCandidates" :key="cand.parcelId" class="p-3.5 rounded-2xl bg-[#F5F5F7] flex justify-between items-center gap-3">
+            <div class="min-w-0">
+              <div class="font-medium text-[#1D1D1F] truncate">{{ cand.title }}</div>
+              <div class="text-[11px] text-[#86868B] tabular-nums">{{ cand.certNo }} · 年检截止 {{ cand.dueDate }}</div>
+            </div>
+            <button
+              v-if="!cand.agencySubmitted"
+              @click="startAnnualInspect(cand.parcelId)"
+              class="apple-btn-primary py-1.5 px-3 text-xs shrink-0"
+            >
+              一键代办年检
+            </button>
+            <span v-else class="apple-badge bg-[#EAF7EE] text-[#1D8348] shrink-0">代办受理中</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. 预挂牌转正、项目发布与自定义审批流规则配置 (第25/29/30/39-41项) -->
+    <div v-if="tab === 'publish'" class="grid lg:grid-cols-2 gap-6 text-xs">
+      <div class="space-y-5">
+        <div class="apple-card p-6 space-y-4">
+          <h3 class="font-semibold text-[15px] text-[#1D1D1F]">发布新挂牌项目</h3>
+          <select v-model="pubForm.parcelId" class="apple-input">
+            <option v-for="p in parcels" :key="p.id" :value="p.id">{{ p.region_name }} · {{ p.title }}（{{ p.area_mu }}亩）</option>
+          </select>
+          <input v-model="pubForm.title" placeholder="挂牌标题（留空按宗地自动生成）" class="apple-input" />
+          <div class="grid grid-cols-3 gap-2.5">
+            <select v-model="pubForm.tradeMode" class="apple-input">
+              <option value="auction">公开竞价</option>
+              <option value="agreement">协议流转</option>
+              <option value="pre_listing">预挂牌</option>
+            </select>
+            <input v-model.number="pubForm.startPrice" type="number" placeholder="起始价(元)" class="apple-input tabular-nums" />
+            <input v-model.number="pubForm.leaseYears" type="number" placeholder="年限" class="apple-input tabular-nums" />
+          </div>
+          <button @click="publishNewListing" class="apple-btn-primary">
+            <Plus class="w-4 h-4" />
+            <span>发布至交易大厅</span>
+          </button>
+        </div>
+
+        <div class="apple-card p-6 space-y-3">
+          <h3 class="font-semibold text-[15px] text-[#1D1D1F]">预挂牌项目审核与转正</h3>
+          <div
+            v-for="pl in listings.filter((x) => x.trade_mode === 'pre_listing')"
+            :key="pl.id"
+            class="p-4 rounded-2xl bg-[#F5F5F7] flex justify-between items-center gap-3"
+          >
+            <div class="min-w-0">
+              <div class="font-semibold text-[#1D1D1F] truncate">{{ pl.title }}</div>
+              <div class="text-[#86868B] tabular-nums">{{ pl.code }} · {{ pl.area_mu }} 亩 · 意向底价 ¥{{ (pl.start_price / 10000).toFixed(1) }}万</div>
+            </div>
+            <button @click="approvePreListing(pl.id)" class="apple-btn-dark py-1.5 px-3 text-xs shrink-0">审核转正式竞价</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="apple-card p-6 space-y-4">
+        <div>
+          <h3 class="font-semibold text-[15px] text-[#1D1D1F]">审批流规则与 GIS 跨区域权限配置</h3>
+          <p class="text-[11.5px] text-[#86868B] mt-0.5">自定义项目发布、合同审核、资金结算及跨区域联审触发策略</p>
+        </div>
+        <div v-for="rule in workflowRules" :key="rule.id" class="p-4 rounded-2xl bg-[#F5F5F7] flex justify-between items-center gap-4">
+          <div class="space-y-1">
+            <div class="font-semibold text-[13px] text-[#1D1D1F]">{{ rule.title }}</div>
+            <div class="text-[11.5px] text-[#6E6E73]">{{ rule.description }}</div>
+            <div class="text-[10.5px] text-[#86868B]">绑定地理范围：{{ rule.scope_region }}</div>
+          </div>
+          <button
+            @click="toggleWorkflowRule(rule.id)"
+            :class="rule.enabled ? 'bg-[#30D158]' : 'bg-[#D1D1D6]'"
+            class="relative w-11 h-6 rounded-full transition-colors shrink-0"
+          >
+            <span
+              :class="rule.enabled ? 'translate-x-5' : 'translate-x-0.5'"
+              class="block w-5 h-5 rounded-full bg-white shadow transition-transform"
+            ></span>
+          </button>
+        </div>
       </div>
     </div>
 

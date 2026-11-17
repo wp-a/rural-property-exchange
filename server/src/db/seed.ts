@@ -19,6 +19,18 @@ function rectPoly(lng: number, lat: number, dLng = 0.0042, dLat = 0.0031): strin
 }
 
 export function seedIfEmpty(db: DatabaseSync): void {
+  const wfCount = (db.prepare('SELECT COUNT(*) as c FROM workflow_rules').get() as { c: number }).c;
+  if (wfCount === 0) {
+    const nowIso = new Date().toISOString();
+    const insRule = db.prepare(
+      'INSERT INTO workflow_rules (id, rule_key, title, scope_region, enabled, threshold_amount, description, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    );
+    insRule.run('WF-01', 'cross_region_gis_countersign', '跨GIS行政区交易自动触发市级联审会签', '全市跨区县网格', 1, 0, '当受让方所属区域与宗地GIS网格跨区县时，自动追加市级农经专班复核节点', nowIso);
+    insRule.run('WF-02', 'high_value_collective_vote', '重大集体资产（≥100万）强制核验村民表决附件', '全市全域', 1, 1000000, '挂牌起始价或成交结算金额达阈值时，发布与结算审批强制校验三分之二以上成员签字表', nowIso);
+    insRule.run('WF-03', 'contract_gis_seal_mandatory', '合同清算前强制通过GIS边界防篡改与政务签章核验', '全市全域', 1, 0, '未嵌入CGCS2000界址坐标及政务CA数字摘要的合同禁止进入资金清算划拨环节', nowIso);
+    insRule.run('WF-04', 'relocation_15d_auto_supervise', '回建房鉴证超15个工作日自动挂牌督办并邮件抄送', '各区县/镇街', 1, 0, '全流程超过15个工作日未办结自动标红督办，同步推送站内信与政务邮箱通知', nowIso);
+  }
+
   const row = db.prepare('SELECT COUNT(*) as c FROM users').get() as { c: number };
   if (row.c > 0) return;
 

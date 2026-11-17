@@ -141,6 +141,8 @@ export function createDatabase(dbFilePath?: string): DatabaseSync {
       verify_hash TEXT NOT NULL,
       qr_payload TEXT NOT NULL,
       delivery_mode TEXT NOT NULL DEFAULT 'electronic', -- electronic | self_print | mail
+      mail_address TEXT DEFAULT '',
+      tracking_no TEXT DEFAULT '',
       status TEXT NOT NULL DEFAULT 'valid', -- valid | expired
       issued_at TEXT NOT NULL,
       expires_at TEXT NOT NULL
@@ -256,13 +258,50 @@ export function createDatabase(dbFilePath?: string): DatabaseSync {
     CREATE TABLE IF NOT EXISTS notifications (
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL,
-      category TEXT NOT NULL, -- audit | bid | contract | deposit | sla | certificate
+      category TEXT NOT NULL, -- audit | bid | contract | deposit | sla | certificate | alert
       title TEXT NOT NULL,
       content TEXT NOT NULL,
+      email_status TEXT NOT NULL DEFAULT 'sent', -- sent | skipped (第6项: 站内消息+邮件通知联动)
       is_read INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
+
+    -- 审批流与GIS跨区域权限自定义规则表 (第39-41项)
+    CREATE TABLE IF NOT EXISTS workflow_rules (
+      id TEXT PRIMARY KEY,
+      rule_key TEXT NOT NULL UNIQUE,
+      title TEXT NOT NULL,
+      scope_region TEXT NOT NULL,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      threshold_amount REAL NOT NULL DEFAULT 500000,
+      description TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    -- 权证年检代办与合同到期预警处置记录表 (第68项)
+    CREATE TABLE IF NOT EXISTS annual_inspections (
+      id TEXT PRIMARY KEY,
+      parcel_id TEXT NOT NULL,
+      cert_no TEXT NOT NULL,
+      applicant_name TEXT NOT NULL,
+      inspect_year INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'processing', -- processing | completed
+      agency_note TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
   `);
+
+  for (const alterSql of [
+    "ALTER TABLE notifications ADD COLUMN email_status TEXT NOT NULL DEFAULT 'sent'",
+    "ALTER TABLE certificates ADD COLUMN mail_address TEXT DEFAULT ''",
+    "ALTER TABLE certificates ADD COLUMN tracking_no TEXT DEFAULT ''",
+  ]) {
+    try {
+      db.exec(alterSql);
+    } catch {
+      // column already exists
+    }
+  }
 
   return db;
 }

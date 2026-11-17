@@ -215,7 +215,10 @@ onBeforeUnmount(() => {
             :class="n.is_read ? 'bg-[#F5F5F7]/70 opacity-70' : 'bg-[#0071E3]/[0.05] border-[#0071E3]/15'"
             class="p-3 rounded-2xl border border-transparent text-xs cursor-pointer transition hover:bg-[#F5F5F7]"
           >
-            <div class="font-semibold text-[#1D1D1F]">{{ n.title }}</div>
+            <div class="flex justify-between items-center gap-2">
+              <span class="font-semibold text-[#1D1D1F]">{{ n.title }}</span>
+              <span class="text-[10px] text-[#86868B] shrink-0">站内+邮件已送达</span>
+            </div>
             <div class="text-[#6E6E73] mt-0.5 leading-relaxed">{{ n.content }}</div>
           </div>
         </div>

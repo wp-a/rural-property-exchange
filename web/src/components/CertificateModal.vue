@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { ShieldCheck, Printer, X } from 'lucide-vue-next';
-import { apiGet } from '../api/client';
+import { ShieldCheck, Printer, X, Send } from 'lucide-vue-next';
+import { apiGet, apiPost } from '../api/client';
+import { showToast } from '../stores/session';
 
 const props = defineProps<{
   cert: any | null;
@@ -9,11 +10,27 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'close'): void }>();
 
 const verifyMsg = ref('');
+const mailAddr = ref('');
+const deliveryReceipt = ref('');
 
 async function verifyOnline() {
   if (!props.cert) return;
   const res = await apiGet(`/api/certificates/verify/${encodeURIComponent(props.cert.cert_no)}`);
   verifyMsg.value = `${res.message} · 指纹 ${res.certificate.verify_hash.slice(0, 16)}`;
+}
+
+async function submitDelivery(mode: 'electronic' | 'mail') {
+  if (!props.cert?.id && !props.cert?.cert_no) return;
+  const id = props.cert.id || props.cert.cert_no;
+  const res = await apiPost(`/api/certificates/${encodeURIComponent(id)}/delivery`, {
+    deliveryMode: mode,
+    mailAddress: mailAddr.value || '历城区彩石街道便民服务站代收点',
+  });
+  deliveryReceipt.value =
+    mode === 'mail'
+      ? `已生成政务专递寄送单：${res.trackingNo}（政务网归档回执 ${res.govArchiveReceipt}）`
+      : `已多端推送并完成政务专网电子归档（回执号 ${res.govArchiveReceipt}）`;
+  showToast(deliveryReceipt.value);
 }
 
 function printCert() {
@@ -45,6 +62,21 @@ function printCert() {
         <div v-if="verifyMsg" class="no-print mb-4 px-4 py-2.5 rounded-2xl bg-[#EAF7EE] text-[#1D8348] text-xs font-medium flex items-center gap-2">
           <ShieldCheck class="w-4 h-4 shrink-0" />
           <span>{{ verifyMsg }}</span>
+        </div>
+
+        <div v-if="deliveryReceipt" class="no-print mb-4 px-4 py-2.5 rounded-2xl bg-[#0071E3]/[0.08] text-[#0071E3] text-xs font-medium">
+          {{ deliveryReceipt }}
+        </div>
+
+        <div v-if="cert.id" class="no-print mb-5 p-3 rounded-2xl bg-[#F5F5F7] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <input v-model="mailAddr" placeholder="如需纸质证照邮寄送达，填写收件地址..." class="apple-input bg-white py-1.5 flex-1 min-w-[200px]" />
+          <div class="flex gap-2">
+            <button @click="submitDelivery('electronic')" class="apple-btn-secondary bg-white py-1.5 text-xs">政务网电子归档送达</button>
+            <button @click="submitDelivery('mail')" class="apple-btn-dark py-1.5 text-xs">
+              <Send class="w-3 h-3" />
+              <span>登记邮寄送达</span>
+            </button>
+          </div>
         </div>
 
         <div class="border border-[#B91C1C]/45 p-7 bg-[#FFFCF7] rounded-2xl">

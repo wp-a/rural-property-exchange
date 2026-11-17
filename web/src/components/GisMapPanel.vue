@@ -23,6 +23,7 @@ const emit = defineEmits<{
 
 const mapEl = ref<HTMLElement | null>(null);
 const baseMode = ref<'vec' | 'sat'>('sat');
+const showHeatmap = ref(false);
 const isDrawing = ref(false);
 const drawPoints = ref<Array<[number, number]>>([]);
 
@@ -174,6 +175,22 @@ function renderOverlays() {
 
       if (item.center_lat && item.center_lng) {
         boundsPts.push([Number(item.center_lat), Number(item.center_lng)]);
+        if (showHeatmap.value) {
+          const val = Number(item.current_price || item.assessed_value || 500000);
+          const radius = Math.min(4800, Math.max(1400, Math.sqrt(val) * 1.4));
+          L.circle([Number(item.center_lat), Number(item.center_lng)], {
+            radius,
+            color: 'transparent',
+            fillColor: '#ff3b30',
+            fillOpacity: 0.22,
+          }).addTo(geoGroup);
+          L.circle([Number(item.center_lat), Number(item.center_lng)], {
+            radius: radius * 0.55,
+            color: 'transparent',
+            fillColor: '#ff9f0a',
+            fillOpacity: 0.32,
+          }).addTo(geoGroup);
+        }
         const badge = L.divIcon({
           className: 'gis-pin-label',
           html: `<div style="background:rgba(29,29,31,0.82);backdrop-filter:blur(8px);color:#fff;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.22);display:inline-flex;align-items:center;gap:5px;">
@@ -245,7 +262,7 @@ watch(
     }
   }
 );
-watch(() => [props.listings, props.parcels, props.serviceCenters, props.highlightUnpaidAlert], () => renderOverlays(), {
+watch(() => [props.listings, props.parcels, props.serviceCenters, props.highlightUnpaidAlert, showHeatmap.value], () => renderOverlays(), {
   deep: true,
 });
 
@@ -307,6 +324,13 @@ onBeforeUnmount(() => {
         class="px-3 py-1 rounded-full font-medium transition-all"
       >
         标准地图
+      </button>
+      <button
+        @click="showHeatmap = !showHeatmap"
+        :class="showHeatmap ? 'bg-[#FF3B30] text-white shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+        class="px-3 py-1 rounded-full font-medium transition-all"
+      >
+        热力图层
       </button>
     </div>
 

@@ -31,7 +31,13 @@ const filters = reactive({
   category: '',
   region: '',
   tradeMode: '',
+  status: '',
+  minArea: '',
+  maxArea: '',
+  maxPrice: '',
 });
+const showAdvanced = ref(false);
+const policyKeyword = ref('');
 
 async function fetchOverview() {
   const q = new URLSearchParams();
@@ -39,6 +45,10 @@ async function fetchOverview() {
   if (filters.category) q.set('category', filters.category);
   if (filters.region) q.set('region', filters.region);
   if (filters.tradeMode) q.set('tradeMode', filters.tradeMode);
+  if (filters.status) q.set('status', filters.status);
+  if (filters.minArea) q.set('minArea', String(filters.minArea));
+  if (filters.maxArea) q.set('maxArea', String(filters.maxArea));
+  if (filters.maxPrice) q.set('maxPrice', String(filters.maxPrice));
   const data = await apiGet(`/api/portal/overview?${q.toString()}`);
   listings.value = data.listings || [];
   articles.value = data.articles || [];
@@ -185,6 +195,23 @@ onMounted(() => fetchOverview());
           <option value="agreement">协议流转</option>
           <option value="pre_listing">预挂牌</option>
         </select>
+        <button @click="showAdvanced = !showAdvanced" class="apple-btn-secondary py-1.5 px-3 text-xs">
+          <SlidersHorizontal class="w-3.5 h-3.5" />
+          <span>高级筛选</span>
+        </button>
+      </div>
+
+      <div v-if="showAdvanced" class="w-full pt-3 mt-1 border-t border-black/[0.05] grid sm:grid-cols-4 gap-2.5 text-xs">
+        <select v-model="filters.status" @change="fetchOverview" class="apple-input py-1.5">
+          <option value="">全部项目状态</option>
+          <option value="bidding">竞价进行中</option>
+          <option value="enrolling">报名征集中</option>
+          <option value="pre_public">预挂牌公示</option>
+          <option value="deal_closed">已成交鉴证</option>
+        </select>
+        <input v-model="filters.minArea" @change="fetchOverview" type="number" placeholder="最小面积(亩)" class="apple-input py-1.5 tabular-nums" />
+        <input v-model="filters.maxArea" @change="fetchOverview" type="number" placeholder="最大面积(亩)" class="apple-input py-1.5 tabular-nums" />
+        <input v-model="filters.maxPrice" @change="fetchOverview" type="number" placeholder="最高总价上限(元)" class="apple-input py-1.5 tabular-nums" />
       </div>
     </div>
 
@@ -283,13 +310,16 @@ onMounted(() => fetchOverview());
       </div>
 
       <div class="apple-card p-6 space-y-4">
-        <div class="flex justify-between items-center">
-          <h3 class="font-semibold text-[16px] text-[#1D1D1F]">政策法规与交易指引</h3>
-          <button @click="router.push('/ai-butler')" class="text-xs text-[#0071E3] font-medium hover:underline">材料预审工具 →</button>
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <h3 class="font-semibold text-[16px] text-[#1D1D1F]">政策法规与流程指引库</h3>
+          <div class="flex items-center gap-2">
+            <input v-model="policyKeyword" placeholder="搜索政策关键词..." class="apple-input py-1 px-3 text-xs w-36" />
+            <button @click="router.push('/ai-butler')" class="text-xs text-[#0071E3] font-medium hover:underline shrink-0">材料预审 →</button>
+          </div>
         </div>
         <div class="divide-y divide-black/[0.05]">
           <div
-            v-for="art in articles"
+            v-for="art in articles.filter((a) => !policyKeyword.trim() || a.title.includes(policyKeyword) || a.summary.includes(policyKeyword))"
             :key="art.id"
             @click="activeArticle = art"
             class="py-3 flex justify-between items-center gap-4 cursor-pointer group"

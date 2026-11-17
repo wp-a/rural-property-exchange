@@ -5,6 +5,7 @@ import { computeAreaMu, detectSpatialConflicts, parsePolygon, renderParcelBounda
 import { auditScenarioMaterials, generateSmartContractHtml, GOV_SEAL_SYSTEMS, TWELVE_SCENARIOS } from '../services/aiButler.js';
 import { buildCertificatePayload, summarizeCoords } from '../services/certService.js';
 import { createSub2ApiRouter } from './sub2apiRoutes.js';
+import { createComplianceRouter } from './complianceRoutes.js';
 
 export type WsBroadcaster = (event: string, payload: unknown) => void;
 
@@ -15,6 +16,7 @@ function uid(prefix: string): string {
 export function createApiRouter(db: DatabaseSync, broadcast: WsBroadcaster): Router {
   const router = Router();
   router.use(createSub2ApiRouter(db));
+  router.use(createComplianceRouter(db));
 
   function notify(userId: string, category: string, title: string, content: string) {
     const id = uid('NTF');
@@ -97,6 +99,8 @@ export function createApiRouter(db: DatabaseSync, broadcast: WsBroadcaster): Rou
     const status = String(req.query.status || '').trim();
     const tradeMode = String(req.query.tradeMode || '').trim();
     const minArea = Number(req.query.minArea || 0);
+    const maxArea = Number(req.query.maxArea || 0);
+    const minPrice = Number(req.query.minPrice || 0);
     const maxPrice = Number(req.query.maxPrice || 0);
 
     let sql = `
@@ -132,6 +136,14 @@ export function createApiRouter(db: DatabaseSync, broadcast: WsBroadcaster): Rou
     if (minArea > 0) {
       sql += ' AND l.area_mu >= ?';
       params.push(minArea);
+    }
+    if (maxArea > 0) {
+      sql += ' AND l.area_mu <= ?';
+      params.push(maxArea);
+    }
+    if (minPrice > 0) {
+      sql += ' AND l.current_price >= ?';
+      params.push(minPrice);
     }
     if (maxPrice > 0) {
       sql += ' AND l.current_price <= ?';

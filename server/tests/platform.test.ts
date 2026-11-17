@@ -128,6 +128,43 @@ test('Rural Property & Relocation Exchange Platform E2E Workflow', async () => {
     const adminEnr = await reqJson(baseUrl, 'GET', '/api/admin/enrollments');
     assert.equal(adminEnr.status, 200);
     assert.ok(adminEnr.data.enrollments.length >= 3);
+
+    // 8. 补齐项全量验收: 审批流规则开关、预挂牌转正、电子他项权证、多维流水、时空档案坐标检索、智能预警与年检代办、EMS送达
+    const wfList = await reqJson(baseUrl, 'GET', '/api/workflow-rules');
+    assert.equal(wfList.status, 200);
+    assert.ok(wfList.data.rules.length >= 4);
+    const wfToggle = await reqJson(baseUrl, 'POST', '/api/workflow-rules/WF-01/toggle');
+    assert.equal(wfToggle.status, 200);
+
+    const preApprove = await reqJson(baseUrl, 'POST', '/api/listings/L-2026-104/approve-prelisting', { targetMode: 'auction' });
+    assert.equal(preApprove.status, 200);
+    assert.equal(preApprove.data.status, 'bidding');
+
+    const encCert = await reqJson(baseUrl, 'GET', '/api/finance/loans/LN-2026-01/certificate');
+    assert.equal(encCert.status, 200);
+    assert.ok(encCert.data.certificate.qrDataUrl);
+
+    const ledgerRes = await reqJson(baseUrl, 'GET', '/api/ledger/transactions?region=%E5%8E%86%E5%9F%8E%E5%8C%BA');
+    assert.equal(ledgerRes.status, 200);
+    assert.ok(ledgerRes.data.transactions.length >= 1);
+
+    const arcRes = await reqJson(baseUrl, 'GET', '/api/archives/search?lng=117.24&lat=36.65');
+    assert.equal(arcRes.status, 200);
+    assert.ok(arcRes.data.archives.length >= 1);
+
+    const alertRes = await reqJson(baseUrl, 'GET', '/api/alerts/center');
+    assert.equal(alertRes.status, 200);
+    assert.ok(alertRes.data.contractExpiryAlerts.length >= 1);
+
+    const inspRes = await reqJson(baseUrl, 'POST', '/api/alerts/annual-inspect', { parcelId: 'P-2026-001' });
+    assert.equal(inspRes.status, 201);
+
+    const mailRes = await reqJson(baseUrl, 'POST', `/api/certificates/${encodeURIComponent(sealRes.data.certNo)}/delivery`, {
+      deliveryMode: 'mail',
+      mailAddress: '历城区政务大厅',
+    });
+    assert.equal(mailRes.status, 200);
+    assert.ok(mailRes.data.trackingNo.startsWith('EMS'));
   } finally {
     wss.close();
     await new Promise<void>((resolve) => (server as http.Server).close(() => resolve()));
