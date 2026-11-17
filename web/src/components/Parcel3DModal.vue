@@ -21,18 +21,29 @@ function draw3D() {
   if (!cv || !props.parcel) return;
   const ctx = cv.getContext('2d');
   if (!ctx) return;
-  const w = cv.width;
-  const h = cv.height;
+
+  const logicalW = 540;
+  const logicalH = 340;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (cv.width !== logicalW * dpr || cv.height !== logicalH * dpr) {
+    cv.width = logicalW * dpr;
+    cv.height = logicalH * dpr;
+  }
+  ctx.save();
+  ctx.scale(dpr, dpr);
+
+  const w = logicalW;
+  const h = logicalH;
   ctx.clearRect(0, 0, w, h);
 
-  // Clean Cupertino Studio Dark Stage
-  const grad = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w * 0.65);
-  grad.addColorStop(0, '#1c1c21');
-  grad.addColorStop(1, '#0d0d10');
+  // Studio Dark Titanium Stage
+  const grad = ctx.createRadialGradient(w / 2, h / 2, 16, w / 2, h / 2, w * 0.68);
+  grad.addColorStop(0, '#1f2026');
+  grad.addColorStop(1, '#0b0b0e');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.065)';
   ctx.lineWidth = 1;
   for (let g = -4; g <= 4; g++) {
     const p1 = project(g * 38, -152, 0, w, h);
@@ -71,12 +82,13 @@ function draw3D() {
   const maxY = Math.max(...lats);
   const span = Math.max(maxX - minX, maxY - minY, 0.0001);
 
-  const elev = Math.min(72, Math.max(26, Number(props.parcel.elevation_m || 80) * 0.22));
-  const pts2d = ring.map((p) => [((p[0] - (minX + maxX) / 2) / span) * 185, ((p[1] - (minY + maxY) / 2) / span) * 185]);
+  const elev = Math.min(72, Math.max(28, Number(props.parcel.elevation_m || 80) * 0.22));
+  const pts2d = ring.map((p) => [((p[0] - (minX + maxX) / 2) / span) * 188, ((p[1] - (minY + maxY) / 2) / span) * 188]);
 
   const baseProj = pts2d.map(([x, y]) => project(x, y, 0, w, h));
   const topProj = pts2d.map(([x, y]) => project(x, y, elev, w, h));
 
+  // Extruded terrain prism walls
   for (let i = 0; i < pts2d.length; i++) {
     const next = (i + 1) % pts2d.length;
     ctx.beginPath();
@@ -85,17 +97,21 @@ function draw3D() {
     ctx.lineTo(topProj[next][0], topProj[next][1]);
     ctx.lineTo(topProj[i][0], topProj[i][1]);
     ctx.closePath();
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(10, 132, 255, 0.28)' : 'rgba(48, 209, 88, 0.34)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(10, 132, 255, 0.28)' : 'rgba(48, 209, 88, 0.32)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.1;
     ctx.stroke();
   }
 
+  // Top parcel cap
+  const topGrad = ctx.createLinearGradient(0, h * 0.2, w, h * 0.8);
+  topGrad.addColorStop(0, 'rgba(48, 209, 88, 0.44)');
+  topGrad.addColorStop(1, 'rgba(10, 132, 255, 0.36)');
   ctx.beginPath();
   topProj.forEach(([x, y], idx) => (idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
   ctx.closePath();
-  ctx.fillStyle = 'rgba(48, 209, 88, 0.36)';
+  ctx.fillStyle = topGrad;
   ctx.fill();
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 2;
@@ -106,11 +122,18 @@ function draw3D() {
     ctx.arc(x, y, 4, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    ctx.font = '500 11px -apple-system, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.font = '500 11px -apple-system, BlinkMacSystemFont, sans-serif';
     const raw = ring[idx];
     ctx.fillText(`J${idx + 1} ${raw ? raw[0].toFixed(4) : ''}`, x + 8, y - 6);
   });
+
+  // Subtle North indicator in top-left corner
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = '600 10px -apple-system, sans-serif';
+  ctx.fillText('CGCS2000 · DEM 3D PRISM', 18, 26);
+
+  ctx.restore();
 }
 
 function project(x: number, y: number, z: number, w: number, h: number): [number, number] {
@@ -125,7 +148,7 @@ function project(x: number, y: number, z: number, w: number, h: number): [number
 
 function tick() {
   if (props.parcel && autoRotate.value && !dragging) {
-    yaw.value += 0.0045;
+    yaw.value += 0.0042;
     draw3D();
   }
   rafId = requestAnimationFrame(tick);
@@ -166,14 +189,14 @@ onBeforeUnmount(() => cancelAnimationFrame(rafId));
 <template>
   <Transition name="fade">
     <div v-if="parcel" class="fixed inset-0 z-[1000] bg-black/45 backdrop-blur-md flex items-center justify-center p-4" @click.self="emit('close')">
-      <div class="bg-white rounded-[28px] max-w-3xl w-full overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.22)] border border-black/[0.06]">
+      <div class="bg-white rounded-[28px] max-w-3xl w-full overflow-hidden shadow-[0_28px_72px_rgba(0,0,0,0.24)] border border-black/[0.06]">
         <div class="px-6 py-4 border-b border-black/[0.06] flex justify-between items-center">
           <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-full bg-[#F5F5F7] flex items-center justify-center text-[#1D1D1F]">
               <Box class="w-4 h-4" />
             </div>
             <div>
-              <div class="text-[11px] text-[#86868B] font-medium">三维宗地空间模型 · CGCS2000</div>
+              <div class="text-[11px] text-[#86868B] font-medium">三维宗地空间模型 · 拖拽旋转</div>
               <div class="font-semibold text-[15px] text-[#1D1D1F]">{{ parcel.title }}</div>
             </div>
           </div>
@@ -186,17 +209,15 @@ onBeforeUnmount(() => cancelAnimationFrame(rafId));
           <div class="md:col-span-2 relative">
             <canvas
               ref="canvasEl"
-              width="520"
-              height="330"
               @mousedown="onDown"
               @mousemove="onMove"
               @mouseup="onUp"
               @mouseleave="onUp"
-              class="w-full rounded-[20px] cursor-grab active:cursor-grabbing"
+              class="w-full aspect-[54/34] rounded-[20px] cursor-grab active:cursor-grabbing shadow-inner"
             ></canvas>
             <button
               @click="autoRotate = !autoRotate"
-              class="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-white text-[11px] border border-white/15 hover:bg-white/25 inline-flex items-center gap-1"
+              class="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-white text-[11px] border border-white/15 hover:bg-white/25 inline-flex items-center gap-1 transition"
             >
               <RotateCcw class="w-3 h-3" />
               <span>{{ autoRotate ? '暂停环绕' : '自动环绕' }}</span>

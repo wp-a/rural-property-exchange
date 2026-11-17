@@ -280,10 +280,10 @@ onMounted(() => initData());
         </div>
 
         <!-- Paper Sheet Canvas -->
-        <div class="bg-[#F5F5F7] p-4 rounded-[20px]">
+        <div class="bg-[#F5F5F7]/90 p-4 md:p-5 rounded-[22px] border border-black/[0.04]">
           <div
             contenteditable="true"
-            class="bg-white rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.06)] border border-black/[0.05] max-h-[480px] overflow-y-auto p-2 focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
+            class="bg-white rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.06)] border border-black/[0.05] max-h-[500px] overflow-y-auto p-4 md:p-6 focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
             v-html="generatedHtml"
           ></div>
         </div>

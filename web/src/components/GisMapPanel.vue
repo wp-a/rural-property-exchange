@@ -26,6 +26,7 @@ const baseMode = ref<'vec' | 'sat'>('sat');
 const showHeatmap = ref(false);
 const isDrawing = ref(false);
 const drawPoints = ref<Array<[number, number]>>([]);
+const cursorCoord = ref('117.2600°E · 36.6300°N');
 
 let map: L.Map | null = null;
 let tileLayer: L.TileLayer | null = null;
@@ -40,7 +41,6 @@ const TILE_URLS = {
   vec: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
 };
 
-// 实时球面近似多边形面积测算(亩)，让手绘落桩时60fps实时跳动显示亩数
 const liveDrawnMu = computed(() => {
   const pts = drawPoints.value;
   if (pts.length < 3) return '0.0';
@@ -150,18 +150,18 @@ function renderOverlays() {
       const layer = L.geoJSON(poly as any, {
         style: {
           color: hasUnpaid && props.highlightUnpaidAlert ? '#ff3b30' : color,
-          weight: hasUnpaid && props.highlightUnpaidAlert ? 3 : 2,
+          weight: hasUnpaid && props.highlightUnpaidAlert ? 3 : 2.2,
           dashArray: hasUnpaid && props.highlightUnpaidAlert ? '6, 4' : undefined,
           fillColor: color,
-          fillOpacity: 0.32,
+          fillOpacity: 0.3,
         },
       });
 
       layer.on('mouseover', () => {
-        (layer as any).setStyle?.({ fillOpacity: 0.55, weight: 3 });
+        (layer as any).setStyle?.({ fillOpacity: 0.52, weight: 3.2 });
       });
       layer.on('mouseout', () => {
-        (layer as any).setStyle?.({ fillOpacity: 0.32, weight: hasUnpaid && props.highlightUnpaidAlert ? 3 : 2 });
+        (layer as any).setStyle?.({ fillOpacity: 0.3, weight: hasUnpaid && props.highlightUnpaidAlert ? 3 : 2.2 });
       });
 
       const priceStr = item.current_price
@@ -169,15 +169,15 @@ function renderOverlays() {
         : `估值 ¥${(Number(item.assessed_value || 0) / 10000).toFixed(1)} 万`;
 
       const popupDiv = document.createElement('div');
-      popupDiv.className = 'text-xs space-y-2 min-w-[235px] p-1 text-[#1d1d1f]';
+      popupDiv.className = 'text-xs space-y-2 min-w-[240px] p-1 text-[#1d1d1f]';
       popupDiv.innerHTML = `
-        <div class="text-[10px] font-medium text-[#86868b] tracking-wide">${item.cert_no || '空间权属已备案'}</div>
-        <div class="font-semibold text-[13px] leading-snug text-[#1d1d1f]">${item.title}</div>
+        <div class="text-[10px] font-mono text-[#86868b] tracking-wide">${item.cert_no || '空间权属已备案'}</div>
+        <div class="font-semibold text-[13.5px] leading-snug text-[#1d1d1f]">${item.title}</div>
         <div class="flex justify-between text-[12px] text-[#6e6e73] pt-0.5">
           <span>${item.category}</span>
-          <span class="font-medium text-[#1d1d1f]">${item.area_mu} 亩</span>
+          <span class="font-medium text-[#1d1d1f] tabular-nums">${item.area_mu} 亩</span>
         </div>
-        <div class="text-[#0071e3] font-semibold text-[13px] tabular-nums">${priceStr}</div>
+        <div class="text-[#0071e3] font-semibold text-[13.5px] tabular-nums">${priceStr}</div>
         ${
           hasUnpaid
             ? '<div class="text-[#ff3b30] text-[11px] font-medium bg-[#ff3b30]/10 px-2.5 py-1 rounded-lg">存在临近截止未缴保证金记录</div>'
@@ -222,12 +222,12 @@ function renderOverlays() {
         }
         const badge = L.divIcon({
           className: 'gis-pin-label',
-          html: `<div style="background:rgba(29,29,31,0.82);backdrop-filter:blur(8px);color:#fff;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.22);display:inline-flex;align-items:center;gap:5px;">
+          html: `<div style="background:rgba(20,20,23,0.84);backdrop-filter:blur(10px);color:#fff;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,0.24);border:1px solid rgba(255,255,255,0.2);display:inline-flex;align-items:center;gap:5px;">
             <span style="width:7px;height:7px;border-radius:99px;background:${color};display:inline-block;"></span>
             <span>${item.region_name || ''} · ${item.area_mu}亩</span>
           </div>`,
-          iconSize: [108, 24],
-          iconAnchor: [54, 12],
+          iconSize: [110, 24],
+          iconAnchor: [55, 12],
         });
         const m = L.marker([Number(item.center_lat), Number(item.center_lng)], { icon: badge });
         m.bindPopup(popupDiv);
@@ -241,7 +241,7 @@ function renderOverlays() {
   for (const sc of props.serviceCenters || []) {
     const icon = L.divIcon({
       className: 'sc-marker',
-      html: `<div style="background:rgba(255,255,255,0.92);backdrop-filter:blur(8px);color:#1d1d1f;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:600;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,0.18);border:1px solid rgba(0,0,0,0.08);">${sc.name.slice(0, 7)}</div>`,
+      html: `<div style="background:rgba(255,255,255,0.92);backdrop-filter:blur(10px);color:#1d1d1f;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:600;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.18);border:1px solid rgba(0,0,0,0.08);">${sc.name.slice(0, 7)}</div>`,
       iconSize: [96, 22],
     });
     L.marker([sc.lat, sc.lng], { icon })
@@ -275,6 +275,10 @@ onMounted(() => {
   setTiles();
   renderOverlays();
 
+  map.on('mousemove', (e: L.LeafletMouseEvent) => {
+    cursorCoord.value = `${e.latlng.lng.toFixed(4)}°E · ${e.latlng.lat.toFixed(4)}°N`;
+  });
+
   map.on('click', (e: L.LeafletMouseEvent) => {
     if (!isDrawing.value) return;
     drawPoints.value.push([Number(e.latlng.lng.toFixed(6)), Number(e.latlng.lat.toFixed(6))]);
@@ -305,7 +309,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="relative rounded-[22px] overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.05)]"
+    class="relative rounded-[24px] overflow-hidden shadow-[0_8px_28px_-6px_rgba(15,23,42,0.08)]"
     :class="darkTheme ? 'border border-white/10 bg-[#141417]' : 'border border-black/[0.06] bg-[#E8E8ED]'"
   >
     <div ref="mapEl" :class="[heightClass || 'h-[440px]', isDrawing ? 'cursor-crosshair' : '']" class="w-full z-0"></div>
@@ -313,7 +317,7 @@ onBeforeUnmount(() => {
     <!-- 手绘测亩浮层工具条 -->
     <div
       v-if="enableDraw"
-      class="absolute top-3.5 left-14 z-[500] flex items-center gap-1.5 bg-white/88 backdrop-blur-xl rounded-full shadow-[0_4px_16px_rgba(0,0,0,0.1)] border border-black/[0.06] px-2 py-1 text-xs"
+      class="absolute top-3.5 left-14 z-[500] flex items-center gap-1.5 bg-white/90 backdrop-blur-xl rounded-full shadow-[0_6px_20px_rgba(0,0,0,0.12)] border border-black/[0.06] px-2 py-1 text-xs"
     >
       <button
         v-if="!isDrawing"
@@ -342,7 +346,7 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Apple Maps 风格图层分段切换器 -->
-    <div class="absolute top-3.5 right-3.5 z-[500] bg-white/88 backdrop-blur-xl rounded-full shadow-[0_4px_16px_rgba(0,0,0,0.1)] border border-black/[0.06] p-1 flex text-[12px]">
+    <div class="absolute top-3.5 right-3.5 z-[500] bg-white/90 backdrop-blur-xl rounded-full shadow-[0_6px_20px_rgba(0,0,0,0.12)] border border-black/[0.06] p-1 flex text-[12px]">
       <button
         @click="baseMode = 'sat'"
         :class="baseMode === 'sat' ? 'bg-[#1D1D1F] text-white shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
@@ -374,12 +378,19 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- 底部极简毛玻璃图例 -->
-    <div class="absolute bottom-3.5 left-3.5 z-[500] bg-[#1D1D1F]/78 backdrop-blur-xl text-white/90 text-[11px] px-3.5 py-1.5 rounded-full flex flex-wrap gap-3.5 items-center border border-white/10">
+    <div class="absolute bottom-3.5 left-3.5 z-[500] bg-[#141417]/82 backdrop-blur-xl text-white/92 text-[11px] px-3.5 py-1.5 rounded-full flex flex-wrap gap-3.5 items-center border border-white/12 shadow-lg">
       <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#0071e3] inline-block"></i>农地</span>
       <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#30d158] inline-block"></i>林权</span>
       <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#ff9f0a] inline-block"></i>宅基地/回建房</span>
       <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#32ade6] inline-block"></i>养殖水面</span>
       <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#ff3b30] inline-block"></i>待核预警</span>
+    </div>
+
+    <!-- 实时 CGCS2000 经纬坐标浮标 -->
+    <div
+      class="hidden sm:flex absolute bottom-7 right-3.5 z-[500] bg-[#141417]/75 backdrop-blur-xl text-white/85 font-mono text-[10.5px] tabular-nums px-3 py-1 rounded-full border border-white/10"
+    >
+      {{ cursorCoord }}
     </div>
   </div>
 </template>

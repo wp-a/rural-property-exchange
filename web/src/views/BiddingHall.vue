@@ -41,21 +41,28 @@ const premiumRate = computed(() => {
   return (((Number(customBid.value || detail.value.current_price) - Number(detail.value.start_price)) / Number(detail.value.start_price)) * 100).toFixed(1);
 });
 
-const bidCurvePath = computed(() => {
-  if (!detail.value) return '';
+const bidChartCoords = computed(() => {
+  if (!detail.value) return [] as Array<{ x: number; y: number }>;
   const asc = bids.value.slice().reverse().map((b) => Number(b.amount));
   const series = [Number(detail.value.start_price), ...asc];
   if (series.length < 2) series.push(Number(detail.value.current_price));
   const min = Math.min(...series) * 0.99;
   const max = Math.max(...series) * 1.008;
   const span = Math.max(1, max - min);
-  return series
-    .map((v, i) => {
-      const x = 8 + (i / Math.max(1, series.length - 1)) * 284;
-      const y = 62 - ((v - min) / span) * 50;
-      return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
+  return series.map((v, i) => ({
+    x: Number((10 + (i / Math.max(1, series.length - 1)) * 280).toFixed(1)),
+    y: Number((62 - ((v - min) / span) * 48).toFixed(1)),
+  }));
+});
+
+const bidCurvePath = computed(() => {
+  return bidChartCoords.value.map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x},${pt.y}`).join(' ');
+});
+
+const bidAreaPath = computed(() => {
+  const pts = bidChartCoords.value;
+  if (pts.length < 2) return '';
+  return `${bidCurvePath.value} L${pts[pts.length - 1].x},68 L${pts[0].x},68 Z`;
 });
 
 const remainText = computed(() => {
@@ -177,7 +184,7 @@ onBeforeUnmount(() => {
     <!-- Top Selector Bar -->
     <div class="apple-card p-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 flex-1 min-w-[260px]">
-        <span class="text-xs font-medium text-[#86868B] shrink-0">当前标的</span>
+        <span class="text-xs font-medium text-[#86868B] shrink-0">切换交易标的</span>
         <select
           v-model="selectedId"
           @change="router.push(`/bidding/${selectedId}`)"
@@ -188,9 +195,9 @@ onBeforeUnmount(() => {
           </option>
         </select>
       </div>
-      <button @click="askValuationAdvisor" :disabled="aiAdvising" class="apple-btn-secondary">
+      <button @click="askValuationAdvisor" :disabled="aiAdvising" class="apple-btn-secondary bg-white">
         <Sparkles class="w-3.5 h-3.5 text-[#0071E3]" />
-        <span>{{ aiAdvising ? '正在测算...' : '估值与出价参考' }}</span>
+        <span>{{ aiAdvising ? '正在测算...' : '估值与出价精算参考' }}</span>
       </button>
     </div>
 
@@ -198,7 +205,7 @@ onBeforeUnmount(() => {
     <Transition name="fade">
       <div v-if="aiAdvice" class="apple-card p-6 border-l-4 border-l-[#0071E3] space-y-2">
         <div class="flex justify-between items-center text-xs text-[#86868B]">
-          <span class="font-semibold text-[#1D1D1F]">标的精算与出价参考</span>
+          <span class="font-semibold text-[#1D1D1F]">标的收益精算与阶梯出价参考</span>
           <span class="tabular-nums">{{ aiAdvice.latencyMs }}ms</span>
         </div>
         <div class="text-[13.5px] text-[#1D1D1F] leading-relaxed whitespace-pre-wrap">{{ aiAdvice.text }}</div>
@@ -210,13 +217,19 @@ onBeforeUnmount(() => {
       <div class="lg:col-span-8 space-y-6">
         <div class="apple-card p-7 space-y-6">
           <div class="flex flex-wrap justify-between items-start gap-4">
-            <div class="space-y-1">
-              <div class="text-xs text-[#86868B] font-mono">{{ detail.code }} · {{ detail.cert_no }}</div>
-              <h1 class="text-xl md:text-2xl font-semibold text-[#1D1D1F] tracking-tight">{{ detail.title }}</h1>
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2 text-xs text-[#86868B] font-mono">
+                <span>{{ detail.code }}</span>
+                <span>·</span>
+                <span>{{ detail.cert_no }}</span>
+              </div>
+              <h1 class="text-xl md:text-[25px] font-semibold text-[#1D1D1F] tracking-tight leading-snug">{{ detail.title }}</h1>
             </div>
-            <div class="bg-[#1D1D1F] text-white px-4 py-2.5 rounded-2xl text-right shrink-0">
-              <div class="text-[10.5px] text-white/60 flex items-center justify-end gap-1">
-                <Clock class="w-3 h-3" />
+            <div
+              class="bg-[#141417] text-white px-4.5 py-3 rounded-2xl text-right shrink-0 shadow-[0_8px_24px_rgba(0,0,0,0.16)] border border-white/10"
+            >
+              <div class="text-[10.5px] text-white/65 flex items-center justify-end gap-1.5">
+                <Clock class="w-3 h-3 text-[#64D2FF]" />
                 <span>剩余竞价时间（末3分钟顺延）</span>
               </div>
               <div class="text-xl font-semibold tabular-nums tracking-tight mt-0.5">{{ remainText }}</div>
@@ -229,7 +242,7 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Core Price & Metrics -->
-          <div class="grid sm:grid-cols-4 gap-4 bg-[#F5F5F7] p-5 rounded-[20px]">
+          <div class="grid sm:grid-cols-4 gap-4 bg-[#F5F5F7]/85 p-5 rounded-[20px] border border-black/[0.03]">
             <div>
               <div class="text-[11.5px] text-[#86868B]">当前最高报价</div>
               <div class="text-2xl font-semibold text-[#D92D20] tabular-nums tracking-tight mt-1">
@@ -279,7 +292,7 @@ onBeforeUnmount(() => {
               </button>
             </div>
 
-            <div v-if="detail.status === 'bidding'" class="bg-[#F5F5F7] p-5 rounded-[20px] space-y-4">
+            <div v-if="detail.status === 'bidding'" class="bg-[#F5F5F7]/85 p-5 rounded-[20px] border border-black/[0.03] space-y-4">
               <div class="flex flex-wrap justify-between items-center text-xs">
                 <span class="font-medium text-[#6E6E73]">拟报价格与亩均成本实时试算</span>
                 <div class="flex gap-4 tabular-nums">
@@ -334,28 +347,48 @@ onBeforeUnmount(() => {
             <h3 class="font-semibold text-[15px] text-[#1D1D1F]">竞价记录与阶梯走势</h3>
             <span class="text-xs text-[#86868B] tabular-nums">共 {{ bids.length }} 次出价</span>
           </div>
-          <div class="p-3 rounded-2xl bg-[#F5F5F7]">
-            <svg viewBox="0 0 300 70" class="w-full h-16">
-              <path :d="bidCurvePath" fill="none" stroke="#0071E3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- Apple Stocks Gradient Area Sparkline -->
+          <div class="p-3 rounded-2xl bg-[#F5F5F7]/85 border border-black/[0.03]">
+            <svg viewBox="0 0 300 72" class="w-full h-[68px]">
+              <defs>
+                <linearGradient id="bidAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0071E3" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="#0071E3" stop-opacity="0.0" />
+                </linearGradient>
+              </defs>
+              <path v-if="bidAreaPath" :d="bidAreaPath" fill="url(#bidAreaGrad)" />
+              <path :d="bidCurvePath" fill="none" stroke="#0071E3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              <circle
+                v-for="(pt, idx) in bidChartCoords"
+                :key="idx"
+                :cx="pt.x"
+                :cy="pt.y"
+                :r="idx === bidChartCoords.length - 1 ? 3.8 : 2.2"
+                :fill="idx === bidChartCoords.length - 1 ? '#0071E3' : '#ffffff'"
+                stroke="#0071E3"
+                stroke-width="1.6"
+              />
             </svg>
           </div>
+
           <div class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
             <div
               v-for="(b, idx) in bids"
               :key="b.id"
-              :class="idx === 0 ? 'bg-[#0071E3]/[0.06] border-[#0071E3]/20' : 'bg-[#F5F5F7] border-transparent'"
+              :class="idx === 0 ? 'bg-[#0071E3]/[0.06] border-[#0071E3]/20' : 'bg-[#F5F5F7]/80 border-transparent'"
               class="p-3.5 rounded-2xl border flex justify-between items-center text-xs"
             >
               <div class="min-w-0 pr-2">
-                <div class="font-medium text-[#1D1D1F] truncate">
-                  <span v-if="idx === 0" class="text-[#0071E3] font-semibold mr-1">领先</span>{{ b.user_name }}
+                <div class="font-medium text-[#1D1D1F] truncate flex items-center gap-1.5">
+                  <span v-if="idx === 0" class="px-1.5 py-0.2 rounded bg-[#0071E3] text-white text-[10px] font-semibold">领先</span>
+                  <span class="truncate">{{ b.user_name }}</span>
                 </div>
                 <div class="text-[11px] text-[#86868B] tabular-nums mt-0.5">
                   {{ b.created_at?.slice(11, 19) }}
                   <span v-if="b.extended_seconds > 0" class="text-[#D97706]"> · 顺延 {{ b.extended_seconds }}s</span>
                 </div>
               </div>
-              <div class="text-[14px] font-semibold tabular-nums shrink-0" :class="idx === 0 ? 'text-[#0071E3]' : 'text-[#1D1D1F]'">
+              <div class="text-[14.5px] font-semibold tabular-nums shrink-0" :class="idx === 0 ? 'text-[#0071E3]' : 'text-[#1D1D1F]'">
                 ¥{{ Number(b.amount).toLocaleString() }}
               </div>
             </div>
@@ -363,13 +396,13 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="apple-card p-6 space-y-3">
-          <h4 class="font-semibold text-[15px] text-[#1D1D1F]">权属备案附件</h4>
-          <div v-for="att in detail.attachments" :key="att" class="p-3 rounded-2xl bg-[#F5F5F7] flex justify-between items-center text-xs">
+          <h4 class="font-semibold text-[15px] text-[#1D1D1F]">权属备案要件</h4>
+          <div v-for="att in detail.attachments" :key="att" class="p-3 rounded-2xl bg-[#F5F5F7]/85 flex justify-between items-center text-xs">
             <span class="flex items-center gap-2 text-[#1D1D1F] font-medium truncate">
               <FileText class="w-4 h-4 text-[#86868B] shrink-0" />
               <span class="truncate">{{ att }}</span>
             </span>
-            <span class="text-[#1D8348] text-[11px] shrink-0">已核验</span>
+            <span class="text-[#1D8348] font-medium text-[11px] shrink-0">已核验</span>
           </div>
         </div>
       </div>

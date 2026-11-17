@@ -119,10 +119,14 @@ onMounted(() => loadCases());
     <div class="grid lg:grid-cols-12 gap-6 items-start">
       <!-- Left: Titanium iPhone Simulator Frame + Village Notice Board -->
       <div class="lg:col-span-4 space-y-6">
-        <div class="bg-[#1D1D1F] p-3 rounded-[44px] shadow-[0_20px_50px_rgba(0,0,0,0.16)] border border-white/15">
-          <div class="bg-white rounded-[34px] p-5 space-y-4">
-            <!-- Dynamic Island Pill -->
-            <div class="w-24 h-5 bg-[#1D1D1F] rounded-full mx-auto"></div>
+        <div class="bg-gradient-to-b from-[#2C2C2E] to-[#141417] p-3 rounded-[46px] shadow-[0_24px_60px_rgba(0,0,0,0.18)] border border-white/20">
+          <div class="bg-white rounded-[36px] p-5 space-y-4">
+            <!-- iOS Status Bar + Dynamic Island Pill -->
+            <div class="flex items-center justify-between px-1 text-[11px] font-semibold text-[#1D1D1F] tabular-nums">
+              <span>09:41</span>
+              <div class="w-24 h-5 bg-[#141417] rounded-full"></div>
+              <span class="text-[10px] text-[#6E6E73]">5G</span>
+            </div>
 
             <div class="flex justify-between items-center pt-1">
               <span class="font-semibold text-[14px] text-[#1D1D1F]">在线申报</span>
@@ -194,6 +198,7 @@ onMounted(() => loadCases());
               </label>
 
               <button @click="submitCase" class="w-full apple-btn-primary py-2.5">提交联审申请</button>
+              <div class="w-28 h-1 bg-black/15 rounded-full mx-auto mt-2"></div>
             </div>
           </div>
         </div>

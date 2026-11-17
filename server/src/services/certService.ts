@@ -30,13 +30,14 @@ export async function buildCertificatePayload(params: {
     .digest('hex')
     .toUpperCase();
 
+  const baseUrl = (process.env.PUBLIC_BASE_URL || 'https://tokenflux.vip').replace(/\/+$/, '');
   const qrPayload = JSON.stringify({
     certNo: params.certNo,
     title: params.title,
     amount: params.amount,
     region: params.regionName,
     hash: verifyHash.slice(0, 16),
-    verifyUrl: `http://127.0.0.1:18680/api/certificates/verify/${encodeURIComponent(params.certNo)}`,
+    verifyUrl: `${baseUrl}/api/certificates/verify/${encodeURIComponent(params.certNo)}`,
   });
 
   const qrDataUrl = await QRCode.toDataURL(qrPayload, { margin: 1, width: 168 });

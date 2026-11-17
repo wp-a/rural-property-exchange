@@ -1,10 +1,14 @@
 import { createApp } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import 'leaflet/dist/leaflet.css';
 import App from './App.vue';
 import './style.css';
 
 const router = createRouter({
   history: createWebHistory(),
+  scrollBehavior() {
+    return { top: 0, behavior: 'smooth' };
+  },
   routes: [
     { path: '/', component: () => import('./views/PortalHome.vue') },
     { path: '/bidding/:id?', component: () => import('./views/BiddingHall.vue') },
