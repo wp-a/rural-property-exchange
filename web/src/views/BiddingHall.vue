@@ -180,22 +180,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="space-y-5 sm:space-y-6">
     <!-- Top Selector Bar -->
-    <div class="apple-card p-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 flex-1 min-w-[260px]">
-        <span class="text-xs font-medium text-[#86868B] shrink-0">切换交易标的</span>
+    <div class="apple-card p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+      <div class="flex items-center gap-2.5 flex-1 min-w-0">
+        <span class="text-xs font-medium text-[#86868B] shrink-0">切换标的</span>
         <select
           v-model="selectedId"
           @change="router.push(`/bidding/${selectedId}`)"
-          class="apple-input max-w-xl font-medium"
+          class="apple-input max-w-xl font-medium truncate"
         >
           <option v-for="l in allListings" :key="l.id" :value="l.id">
             {{ l.code }} · {{ l.title }}（¥{{ Number(l.current_price).toLocaleString() }}）
           </option>
         </select>
       </div>
-      <button @click="askValuationAdvisor" :disabled="aiAdvising" class="apple-btn-secondary bg-white">
+      <button @click="askValuationAdvisor" :disabled="aiAdvising" class="apple-btn-secondary bg-white w-full sm:w-auto">
         <Sparkles class="w-3.5 h-3.5 text-[#0071E3]" />
         <span>{{ aiAdvising ? '正在测算...' : '估值与出价精算参考' }}</span>
       </button>
@@ -203,74 +203,74 @@ onBeforeUnmount(() => {
 
     <!-- Editorial Valuation Note -->
     <Transition name="fade">
-      <div v-if="aiAdvice" class="apple-card p-6 border-l-4 border-l-[#0071E3] space-y-2">
+      <div v-if="aiAdvice" class="apple-card p-4.5 sm:p-6 border-l-4 border-l-[#0071E3] space-y-2">
         <div class="flex justify-between items-center text-xs text-[#86868B]">
           <span class="font-semibold text-[#1D1D1F]">标的收益精算与阶梯出价参考</span>
           <span class="tabular-nums">{{ aiAdvice.latencyMs }}ms</span>
         </div>
-        <div class="text-[13.5px] text-[#1D1D1F] leading-relaxed whitespace-pre-wrap">{{ aiAdvice.text }}</div>
+        <div class="text-[13px] sm:text-[13.5px] text-[#1D1D1F] leading-relaxed whitespace-pre-wrap">{{ aiAdvice.text }}</div>
       </div>
     </Transition>
 
-    <div v-if="detail" class="grid lg:grid-cols-12 gap-6">
+    <div v-if="detail" class="grid lg:grid-cols-12 gap-5 sm:gap-6">
       <!-- Main Trading Desk -->
-      <div class="lg:col-span-8 space-y-6">
-        <div class="apple-card p-7 space-y-6">
-          <div class="flex flex-wrap justify-between items-start gap-4">
-            <div class="space-y-1.5">
-              <div class="flex items-center gap-2 text-xs text-[#86868B] font-mono">
+      <div class="lg:col-span-8 space-y-5 sm:space-y-6">
+        <div class="apple-card p-4.5 sm:p-7 space-y-5 sm:space-y-6">
+          <div class="flex flex-col sm:flex-row justify-between items-start gap-3.5 sm:gap-4">
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 text-xs text-[#86868B] font-mono">
                 <span>{{ detail.code }}</span>
                 <span>·</span>
                 <span>{{ detail.cert_no }}</span>
               </div>
-              <h1 class="text-xl md:text-[25px] font-semibold text-[#1D1D1F] tracking-tight leading-snug">{{ detail.title }}</h1>
+              <h1 class="text-[19px] sm:text-xl md:text-[25px] font-semibold text-[#1D1D1F] tracking-tight leading-snug">{{ detail.title }}</h1>
             </div>
             <div
-              class="bg-[#141417] text-white px-4.5 py-3 rounded-2xl text-right shrink-0 shadow-[0_8px_24px_rgba(0,0,0,0.16)] border border-white/10"
+              class="w-full sm:w-auto bg-[#141417] text-white px-4 py-2.5 sm:py-3 rounded-2xl flex sm:block items-center justify-between text-right shrink-0 shadow-[0_8px_24px_rgba(0,0,0,0.16)] border border-white/10"
             >
-              <div class="text-[10.5px] text-white/65 flex items-center justify-end gap-1.5">
+              <div class="text-[10.5px] text-white/65 flex items-center sm:justify-end gap-1.5">
                 <Clock class="w-3 h-3 text-[#64D2FF]" />
-                <span>剩余竞价时间（末3分钟顺延）</span>
+                <span>剩余时间（末3分钟顺延）</span>
               </div>
-              <div class="text-xl font-semibold tabular-nums tracking-tight mt-0.5">{{ remainText }}</div>
+              <div class="text-lg sm:text-xl font-semibold tabular-nums tracking-tight sm:mt-0.5">{{ remainText }}</div>
             </div>
           </div>
 
-          <div v-if="stopWarning" class="p-4 rounded-2xl bg-[#FFF4E5] text-[#B45309] text-xs font-medium flex items-center gap-2">
+          <div v-if="stopWarning" class="p-3.5 sm:p-4 rounded-2xl bg-[#FFF4E5] text-[#B45309] text-xs font-medium flex items-center gap-2">
             <AlertCircle class="w-4 h-4 shrink-0" />
             <span>{{ stopWarning }}</span>
           </div>
 
           <!-- Core Price & Metrics -->
-          <div class="grid sm:grid-cols-4 gap-4 bg-[#F5F5F7]/85 p-5 rounded-[20px] border border-black/[0.03]">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 bg-[#F5F5F7]/85 p-4 sm:p-5 rounded-[20px] border border-black/[0.03]">
             <div>
-              <div class="text-[11.5px] text-[#86868B]">当前最高报价</div>
-              <div class="text-2xl font-semibold text-[#D92D20] tabular-nums tracking-tight mt-1">
+              <div class="text-[11px] sm:text-[11.5px] text-[#86868B]">当前最高报价</div>
+              <div class="text-xl sm:text-2xl font-semibold text-[#D92D20] tabular-nums tracking-tight mt-1">
                 ¥{{ Number(detail.current_price).toLocaleString() }}
               </div>
             </div>
             <div>
-              <div class="text-[11.5px] text-[#86868B]">起始价 / 加价阶梯</div>
-              <div class="text-[14px] font-semibold text-[#1D1D1F] tabular-nums mt-1.5">
+              <div class="text-[11px] sm:text-[11.5px] text-[#86868B]">起始价 / 阶梯</div>
+              <div class="text-[13.5px] sm:text-[14px] font-semibold text-[#1D1D1F] tabular-nums mt-1.5">
                 ¥{{ (detail.start_price / 10000).toFixed(1) }}万 / +{{ Number(detail.bid_step).toLocaleString() }}
               </div>
             </div>
             <div>
-              <div class="text-[11.5px] text-[#86868B]">交易保证金</div>
-              <div class="text-[14px] font-semibold text-[#1D1D1F] tabular-nums mt-1.5">
+              <div class="text-[11px] sm:text-[11.5px] text-[#86868B]">交易保证金</div>
+              <div class="text-[13.5px] sm:text-[14px] font-semibold text-[#1D1D1F] tabular-nums mt-1.5">
                 ¥{{ Number(detail.deposit_amount).toLocaleString() }}
               </div>
             </div>
             <div>
-              <div class="text-[11.5px] text-[#86868B]">当前领先方</div>
+              <div class="text-[11px] sm:text-[11.5px] text-[#86868B]">当前领先方</div>
               <div class="text-[13px] font-medium text-[#1D1D1F] mt-1.5 truncate">{{ detail.winner_name || '暂无出价' }}</div>
             </div>
           </div>
 
           <!-- Interactive Yield & Bid Simulator Slider -->
           <div class="space-y-4 pt-1">
-            <div class="flex flex-wrap justify-between items-center gap-2 text-xs">
-              <div class="flex items-center gap-2">
+            <div class="flex flex-wrap justify-between items-center gap-2.5 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
                 <span class="text-[#86868B]">当前身份：</span>
                 <span class="font-medium text-[#1D1D1F]">{{ sessionState.currentUser.name }}</span>
                 <span
@@ -285,19 +285,19 @@ onBeforeUnmount(() => {
               <button
                 v-if="!myEnrollment || !['frozen', 'paid', 'converted'].includes(myEnrollment.deposit_status)"
                 @click="enrollAndFreezeDeposit"
-                class="apple-btn-primary"
+                class="apple-btn-primary w-full sm:w-auto"
               >
                 <ShieldCheck class="w-4 h-4" />
                 <span>缴纳并冻结保证金（¥{{ Number(detail.deposit_amount).toLocaleString() }}）</span>
               </button>
             </div>
 
-            <div v-if="detail.status === 'bidding'" class="bg-[#F5F5F7]/85 p-5 rounded-[20px] border border-black/[0.03] space-y-4">
-              <div class="flex flex-wrap justify-between items-center text-xs">
-                <span class="font-medium text-[#6E6E73]">拟报价格与亩均成本实时试算</span>
-                <div class="flex gap-4 tabular-nums">
-                  <span>折合年租金：<strong class="text-[#1D1D1F]">¥{{ unitPerMuYear }} / 亩 / 年</strong></span>
-                  <span>较起拍溢价：<strong class="text-[#0071E3]">+{{ premiumRate }}%</strong></span>
+            <div v-if="detail.status === 'bidding'" class="bg-[#F5F5F7]/85 p-4 sm:p-5 rounded-[20px] border border-black/[0.03] space-y-4">
+              <div class="flex flex-wrap justify-between items-center gap-1.5 text-xs">
+                <span class="font-medium text-[#6E6E73]">拟报价格与亩均成本试算</span>
+                <div class="flex flex-wrap gap-3 sm:gap-4 tabular-nums">
+                  <span>折合：<strong class="text-[#1D1D1F]">¥{{ unitPerMuYear }}/亩/年</strong></span>
+                  <span>溢价：<strong class="text-[#0071E3]">+{{ premiumRate }}%</strong></span>
                 </div>
               </div>
 
@@ -310,34 +310,35 @@ onBeforeUnmount(() => {
                 class="w-full accent-[#0071E3] cursor-pointer"
               />
 
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex gap-2">
-                  <button @click="placeBid(1)" class="apple-btn-primary px-5">
-                    报价 ¥{{ (Number(detail.current_price) + Number(detail.bid_step)).toLocaleString() }}（+1 阶梯）
+              <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
+                <div class="flex gap-2 min-w-0">
+                  <button @click="placeBid(1)" class="apple-btn-primary flex-1 sm:flex-none px-3 sm:px-5 min-w-0">
+                    <span class="truncate">报价 ¥{{ (Number(detail.current_price) + Number(detail.bid_step)).toLocaleString() }}</span>
+                    <span class="hidden sm:inline">（+1阶梯）</span>
                   </button>
-                  <button @click="placeBid(2)" class="apple-btn-secondary bg-white">+2 阶梯</button>
+                  <button @click="placeBid(2)" class="apple-btn-secondary bg-white px-3 sm:px-3.5 shrink-0">+2阶梯</button>
                 </div>
 
-                <div class="flex items-center gap-2">
-                  <input v-model.number="customBid" type="number" class="apple-input bg-white w-36 tabular-nums font-medium" />
-                  <button @click="placeBid(0)" class="apple-btn-dark">确认自选价</button>
+                <div class="flex items-center gap-2 min-w-0">
+                  <input v-model.number="customBid" type="number" class="apple-input bg-white flex-1 sm:w-36 tabular-nums font-medium" />
+                  <button @click="placeBid(0)" class="apple-btn-dark px-3.5 sm:px-4 shrink-0">确认自选价</button>
                 </div>
               </div>
             </div>
 
-            <div class="flex justify-between items-center pt-2 text-xs">
+            <div class="flex flex-wrap justify-between items-center gap-2 pt-2 text-xs">
               <button @click="active3d = detail" class="inline-flex items-center gap-1.5 text-[#0071E3] font-medium hover:underline">
                 <Box class="w-4 h-4" />
                 <span>查看宗地三维高程模型</span>
               </button>
               <button v-if="detail.status !== 'deal_closed'" @click="confirmDealAndCreateContract" class="apple-btn-secondary text-xs">
-                <span>确认成交并生成电子合同</span>
+                <span>确认成交并生成合同</span>
               </button>
             </div>
           </div>
         </div>
 
-        <GisMapPanel :listings="[detail]" height-class="h-[300px]" @open3d="active3d = detail" />
+        <GisMapPanel :listings="[detail]" height-class="h-[250px] sm:h-[300px]" @open3d="active3d = detail" />
       </div>
 
       <!-- Right Bid Feed & Attachments -->

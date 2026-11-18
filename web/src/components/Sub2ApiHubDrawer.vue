@@ -161,7 +161,7 @@ onMounted(() => refreshStatus());
 <template>
   <Transition name="slide-right">
     <div v-if="open" class="no-print fixed inset-0 z-[1150] bg-black/25 backdrop-blur-xs flex justify-end" @click.self="emit('close')">
-      <div class="bg-white/95 backdrop-blur-2xl w-full max-w-[460px] h-full shadow-[-16px_0_48px_rgba(0,0,0,0.1)] border-l border-black/[0.06] flex flex-col">
+      <div class="bg-white/95 backdrop-blur-2xl w-full max-w-[460px] h-[100dvh] shadow-[-16px_0_48px_rgba(0,0,0,0.1)] border-l border-black/[0.06] flex flex-col">
         <!-- Cupertino 极简抽屉顶栏 -->
         <div class="px-5 py-4 border-b border-black/[0.06] flex justify-between items-center">
           <div class="apple-segmented">
@@ -221,7 +221,7 @@ onMounted(() => refreshStatus());
             </div>
           </div>
 
-          <div class="p-4 border-t border-black/[0.06] bg-white/80">
+          <div style="padding-bottom: max(1rem, env(safe-area-inset-bottom));" class="p-4 border-t border-black/[0.06] bg-white/80">
             <div class="flex items-center gap-2 bg-[#F5F5F7] rounded-full pl-4 pr-1.5 py-1.5 border border-black/[0.04] focus-within:bg-white focus-within:border-[#0071E3]/40 transition">
               <input
                 v-model="chatInput"

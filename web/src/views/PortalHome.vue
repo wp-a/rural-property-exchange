@@ -126,12 +126,12 @@ onMounted(() => fetchOverview());
 </script>
 
 <template>
-  <div class="space-y-7">
+  <div class="space-y-5 sm:space-y-7">
     <!-- Architectural Editorial Hero Stage -->
-    <section class="apple-hero-surface relative overflow-hidden p-6 md:p-8">
+    <section class="apple-hero-surface relative overflow-hidden p-4.5 sm:p-6 md:p-8">
       <!-- Subtle Topographic Contour Linework Watermark -->
       <svg
-        class="pointer-events-none absolute -right-12 -top-10 w-[520px] h-[320px] text-[#1D1D1F]/[0.035]"
+        class="pointer-events-none absolute -right-12 -top-10 w-[340px] sm:w-[520px] h-[220px] sm:h-[320px] text-[#1D1D1F]/[0.035]"
         viewBox="0 0 520 320"
         fill="none"
       >
@@ -142,33 +142,35 @@ onMounted(() => fetchOverview());
         <circle cx="235" cy="175" r="3.5" fill="#30D158" fill-opacity="0.28" />
       </svg>
 
-      <div class="relative flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-        <div class="space-y-3 max-w-2xl">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0071E3]/[0.07] border border-[#0071E3]/15 text-[11.5px] font-medium text-[#0071E3]">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
-            <span>阳光产权 · 空间确权 · 三级联网电子鉴证</span>
+      <div class="relative flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6">
+        <div class="space-y-2.5 sm:space-y-3 max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-[#0071E3]/[0.07] border border-[#0071E3]/15 text-[11px] sm:text-[11.5px] font-medium text-[#0071E3]">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3] shrink-0"></span>
+            <span>阳光产权 · 空间确权 · 三级联网鉴证</span>
           </div>
-          <h1 class="text-[26px] md:text-[34px] font-semibold tracking-[-0.028em] text-[#1D1D1F] leading-[1.15]">
+          <h1 class="text-[22px] sm:text-[28px] md:text-[34px] font-semibold tracking-[-0.028em] text-[#1D1D1F] leading-[1.2] sm:leading-[1.15]">
             全域农村产权与安置回建房空间交易大厅
           </h1>
-          <p class="text-[13.5px] text-[#6E6E73] leading-relaxed">
+          <p class="text-[13px] sm:text-[13.5px] text-[#6E6E73] leading-relaxed">
             集成 CGCS2000 宗地拓扑核验、全流程限时顺延电子竞价、安置回建房村区市三级联审与标准合同电子签章，实现涉农要素阳光高效流转。
           </p>
         </div>
 
-        <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
+        <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 sm:gap-3 shrink-0">
           <!-- Personal Pending Capsule -->
           <div
             @click="router.push('/property')"
-            class="flex items-center gap-3.5 px-4 py-2.5 rounded-2xl bg-[#F5F5F7]/90 hover:bg-[#E8E8ED]/80 border border-black/[0.04] text-xs cursor-pointer transition"
+            class="flex items-center justify-between sm:justify-start gap-3 px-3.5 sm:px-4 py-2.5 rounded-2xl bg-[#F5F5F7]/90 hover:bg-[#E8E8ED]/80 border border-black/[0.04] text-xs cursor-pointer transition"
           >
-            <span>
-              待缴保证金 <strong class="text-[#1D1D1F] tabular-nums ml-0.5">{{ sessionState.todos.unpaidDeposits }}</strong>
-            </span>
-            <span class="text-black/15">|</span>
-            <span>
-              待办合同 <strong class="text-[#1D1D1F] tabular-nums ml-0.5">{{ sessionState.todos.pendingContracts }}</strong>
-            </span>
+            <div class="flex items-center gap-3">
+              <span>
+                待缴保证金 <strong class="text-[#1D1D1F] tabular-nums ml-0.5">{{ sessionState.todos.unpaidDeposits }}</strong>
+              </span>
+              <span class="text-black/15">|</span>
+              <span>
+                待办合同 <strong class="text-[#1D1D1F] tabular-nums ml-0.5">{{ sessionState.todos.pendingContracts }}</strong>
+              </span>
+            </div>
             <span class="text-[#0071E3] font-medium inline-flex items-center gap-0.5">
               <span>工作台</span>
               <ChevronRight class="w-3.5 h-3.5" />
@@ -176,15 +178,15 @@ onMounted(() => fetchOverview());
           </div>
 
           <!-- Quick Action Pills -->
-          <div class="flex flex-wrap items-center gap-2">
-            <button @click="router.push('/bidding/L-2026-102')" class="apple-btn-primary text-xs py-2 px-4">
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <button @click="router.push('/bidding/L-2026-102')" class="col-span-2 sm:col-span-1 apple-btn-primary text-xs py-2.5 sm:py-2 px-4">
               <span>进入实时竞价厅</span>
               <ArrowUpRight class="w-3.5 h-3.5" />
             </button>
-            <button @click="router.push('/relocation')" class="apple-btn-secondary text-xs py-2 px-3.5 bg-white">
+            <button @click="router.push('/relocation')" class="apple-btn-secondary text-xs py-2 px-3 bg-white">
               <span>回建房联审申报</span>
             </button>
-            <button @click="router.push('/ai-butler')" class="apple-btn-secondary text-xs py-2 px-3.5 bg-white">
+            <button @click="router.push('/ai-butler')" class="apple-btn-secondary text-xs py-2 px-3 bg-white">
               <span>材料预审与合同</span>
             </button>
           </div>
@@ -193,73 +195,73 @@ onMounted(() => fetchOverview());
     </section>
 
     <!-- Cupertino Precision Bento Metrics -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="apple-card p-5 flex flex-col justify-between">
-        <div class="flex justify-between items-center">
-          <span class="text-[12px] text-[#6E6E73] font-medium">在库挂牌与成交总额</span>
-          <div class="w-8 h-8 rounded-xl bg-[#0071E3]/[0.08] text-[#0071E3] flex items-center justify-center">
-            <Landmark class="w-4 h-4" />
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="apple-card p-4 sm:p-5 flex flex-col justify-between">
+        <div class="flex justify-between items-center gap-1">
+          <span class="text-[11.5px] sm:text-[12px] text-[#6E6E73] font-medium truncate">挂牌与成交总额</span>
+          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#0071E3]/[0.08] text-[#0071E3] flex items-center justify-center shrink-0">
+            <Landmark class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </div>
         </div>
-        <div class="text-[28px] md:text-[30px] font-semibold tracking-[-0.025em] text-[#1D1D1F] tabular-nums mt-2">
-          <AnimatedNumber :value="analytics.totalVolume / 10000" :decimals="1" prefix="¥" /><span class="text-sm font-normal text-[#6E6E73] ml-1">万</span>
+        <div class="text-[21px] sm:text-[28px] md:text-[30px] font-semibold tracking-[-0.025em] text-[#1D1D1F] tabular-nums mt-2">
+          <AnimatedNumber :value="analytics.totalVolume / 10000" :decimals="1" prefix="¥" /><span class="text-xs sm:text-sm font-normal text-[#6E6E73] ml-0.5 sm:ml-1">万</span>
         </div>
-        <div class="text-[11.5px] text-[#86868B] mt-1.5 pt-2 border-t border-black/[0.04]">
+        <div class="text-[11px] sm:text-[11.5px] text-[#86868B] mt-1.5 pt-2 border-t border-black/[0.04] truncate">
           覆盖 {{ analytics.regionStats?.length || 0 }} 个涉农区县网格
         </div>
       </div>
 
-      <div class="apple-card p-5 flex flex-col justify-between">
-        <div class="flex justify-between items-center">
-          <span class="text-[12px] text-[#6E6E73] font-medium">空间确权流转规模</span>
-          <div class="w-8 h-8 rounded-xl bg-[#30D158]/[0.12] text-[#1D8348] flex items-center justify-center">
-            <Compass class="w-4 h-4" />
+      <div class="apple-card p-4 sm:p-5 flex flex-col justify-between">
+        <div class="flex justify-between items-center gap-1">
+          <span class="text-[11.5px] sm:text-[12px] text-[#6E6E73] font-medium truncate">确权流转规模</span>
+          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#30D158]/[0.12] text-[#1D8348] flex items-center justify-center shrink-0">
+            <Compass class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </div>
         </div>
-        <div class="text-[28px] md:text-[30px] font-semibold tracking-[-0.025em] text-[#1D1D1F] tabular-nums mt-2">
-          <AnimatedNumber :value="analytics.totalAreaMu" :decimals="1" /><span class="text-sm font-normal text-[#6E6E73] ml-1">亩</span>
+        <div class="text-[21px] sm:text-[28px] md:text-[30px] font-semibold tracking-[-0.025em] text-[#1D1D1F] tabular-nums mt-2">
+          <AnimatedNumber :value="analytics.totalAreaMu" :decimals="1" /><span class="text-xs sm:text-sm font-normal text-[#6E6E73] ml-0.5 sm:ml-1">亩</span>
         </div>
-        <div class="text-[11.5px] text-[#1D8348] font-medium mt-1.5 pt-2 border-t border-black/[0.04]">
-          CGCS2000 矢量宗地零重叠核验
+        <div class="text-[11px] sm:text-[11.5px] text-[#1D8348] font-medium mt-1.5 pt-2 border-t border-black/[0.04] truncate">
+          CGCS2000 零重叠核验
         </div>
       </div>
 
-      <div @click="router.push('/property')" class="apple-card apple-card-hover p-5 cursor-pointer flex flex-col justify-between">
-        <div class="flex justify-between items-center">
-          <span class="text-[12px] text-[#6E6E73] font-medium">电子交易鉴证书</span>
-          <div class="w-8 h-8 rounded-xl bg-[#1D1D1F]/[0.06] text-[#1D1D1F] flex items-center justify-center">
-            <ShieldCheck class="w-4 h-4" />
+      <div @click="router.push('/property')" class="apple-card apple-card-hover p-4 sm:p-5 cursor-pointer flex flex-col justify-between">
+        <div class="flex justify-between items-center gap-1">
+          <span class="text-[11.5px] sm:text-[12px] text-[#6E6E73] font-medium truncate">电子交易鉴证书</span>
+          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#1D1D1F]/[0.06] text-[#1D1D1F] flex items-center justify-center shrink-0">
+            <ShieldCheck class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </div>
         </div>
-        <div class="text-[28px] md:text-[30px] font-semibold tracking-[-0.025em] text-[#1D1D1F] tabular-nums mt-2">
-          <AnimatedNumber :value="analytics.certificateCount" :decimals="0" /><span class="text-sm font-normal text-[#6E6E73] ml-1">份</span>
+        <div class="text-[21px] sm:text-[28px] md:text-[30px] font-semibold tracking-[-0.025em] text-[#1D1D1F] tabular-nums mt-2">
+          <AnimatedNumber :value="analytics.certificateCount" :decimals="0" /><span class="text-xs sm:text-sm font-normal text-[#6E6E73] ml-0.5 sm:ml-1">份</span>
         </div>
-        <div class="text-[11.5px] text-[#86868B] mt-1.5 pt-2 border-t border-black/[0.04] flex justify-between items-center">
-          <span>支持扫码验真与抵押他项登记</span>
-          <ArrowUpRight class="w-3.5 h-3.5" />
+        <div class="text-[11px] sm:text-[11.5px] text-[#86868B] mt-1.5 pt-2 border-t border-black/[0.04] flex justify-between items-center gap-1">
+          <span class="truncate">扫码验真与他项登记</span>
+          <ArrowUpRight class="w-3.5 h-3.5 shrink-0" />
         </div>
       </div>
 
-      <div @click="router.push('/relocation')" class="apple-card apple-card-hover p-5 cursor-pointer flex flex-col justify-between">
-        <div class="flex justify-between items-center">
-          <span class="text-[12px] text-[#6E6E73] font-medium">回建房三级联审</span>
-          <div class="w-8 h-8 rounded-xl bg-[#FF9F0A]/[0.12] text-[#B45309] flex items-center justify-center">
-            <FileCheck2 class="w-4 h-4" />
+      <div @click="router.push('/relocation')" class="apple-card apple-card-hover p-4 sm:p-5 cursor-pointer flex flex-col justify-between">
+        <div class="flex justify-between items-center gap-1">
+          <span class="text-[11.5px] sm:text-[12px] text-[#6E6E73] font-medium truncate">回建房三级联审</span>
+          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#FF9F0A]/[0.12] text-[#B45309] flex items-center justify-center shrink-0">
+            <FileCheck2 class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </div>
         </div>
-        <div class="text-[28px] md:text-[30px] font-semibold tracking-[-0.025em] text-[#1D1D1F] tabular-nums mt-2">
-          <AnimatedNumber :value="analytics.relocationCount" :decimals="0" /><span class="text-sm font-normal text-[#6E6E73] ml-1">件</span>
+        <div class="text-[21px] sm:text-[28px] md:text-[30px] font-semibold tracking-[-0.025em] text-[#1D1D1F] tabular-nums mt-2">
+          <AnimatedNumber :value="analytics.relocationCount" :decimals="0" /><span class="text-xs sm:text-sm font-normal text-[#6E6E73] ml-0.5 sm:ml-1">件</span>
         </div>
-        <div class="text-[11.5px] text-[#0071E3] font-medium mt-1.5 pt-2 border-t border-black/[0.04] flex justify-between items-center">
-          <span>村初审 · 区复审 · 市终审闭环</span>
-          <ArrowUpRight class="w-3.5 h-3.5" />
+        <div class="text-[11px] sm:text-[11.5px] text-[#0071E3] font-medium mt-1.5 pt-2 border-t border-black/[0.04] flex justify-between items-center gap-1">
+          <span class="truncate">村 · 区 · 市终审闭环</span>
+          <ArrowUpRight class="w-3.5 h-3.5 shrink-0" />
         </div>
       </div>
     </div>
 
     <!-- Segmented Filter & Search Bar -->
-    <div class="apple-card p-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="apple-segmented overflow-x-auto">
+    <div class="apple-card p-3 sm:p-3.5 space-y-2.5 lg:space-y-0 lg:flex lg:flex-wrap lg:items-center lg:justify-between gap-3">
+      <div class="apple-segmented w-full lg:w-auto">
         <button
           v-for="cat in categories"
           :key="cat.value"
@@ -271,8 +273,8 @@ onMounted(() => fetchOverview());
         </button>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 flex-1 justify-end min-w-[260px]">
-        <div class="relative flex-1 max-w-xs">
+      <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 flex-1 lg:justify-end">
+        <div class="relative flex-1 sm:max-w-xs">
           <Search class="w-3.5 h-3.5 text-[#86868B] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             v-model="filters.keyword"
@@ -281,28 +283,30 @@ onMounted(() => fetchOverview());
             class="apple-input pl-9 py-1.5"
           />
         </div>
-        <select v-model="filters.region" @change="fetchOverview" class="apple-input w-auto py-1.5 cursor-pointer">
-          <option value="">全部区域</option>
-          <option value="历城区">历城区</option>
-          <option value="章丘区">章丘区</option>
-          <option value="长清区">长清区</option>
-          <option value="济阳区">济阳区</option>
-          <option value="莱芜区">莱芜区</option>
-        </select>
-        <select v-model="filters.tradeMode" @change="fetchOverview" class="apple-input w-auto py-1.5 cursor-pointer">
-          <option value="">交易方式</option>
-          <option value="auction">电子竞价</option>
-          <option value="agreement">协议流转</option>
-          <option value="pre_listing">预挂牌</option>
-        </select>
-        <button @click="showAdvanced = !showAdvanced" class="apple-btn-secondary py-1.5 px-3 text-xs">
-          <SlidersHorizontal class="w-3.5 h-3.5" />
-          <span>高级筛选</span>
-        </button>
+        <div class="grid grid-cols-3 sm:flex items-center gap-2">
+          <select v-model="filters.region" @change="fetchOverview" class="apple-input sm:w-auto py-1.5 px-2.5 sm:px-3.5 cursor-pointer">
+            <option value="">全部区域</option>
+            <option value="历城区">历城区</option>
+            <option value="章丘区">章丘区</option>
+            <option value="长清区">长清区</option>
+            <option value="济阳区">济阳区</option>
+            <option value="莱芜区">莱芜区</option>
+          </select>
+          <select v-model="filters.tradeMode" @change="fetchOverview" class="apple-input sm:w-auto py-1.5 px-2.5 sm:px-3.5 cursor-pointer">
+            <option value="">交易方式</option>
+            <option value="auction">电子竞价</option>
+            <option value="agreement">协议流转</option>
+            <option value="pre_listing">预挂牌</option>
+          </select>
+          <button @click="showAdvanced = !showAdvanced" class="apple-btn-secondary py-1.5 px-2.5 sm:px-3 text-xs">
+            <SlidersHorizontal class="w-3.5 h-3.5" />
+            <span>筛选</span>
+          </button>
+        </div>
       </div>
 
-      <div v-if="showAdvanced" class="w-full pt-3 mt-1 border-t border-black/[0.05] grid sm:grid-cols-4 gap-2.5 text-xs">
-        <select v-model="filters.status" @change="fetchOverview" class="apple-input py-1.5">
+      <div v-if="showAdvanced" class="w-full pt-3 mt-1 border-t border-black/[0.05] grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <select v-model="filters.status" @change="fetchOverview" class="apple-input py-1.5 col-span-2 sm:col-span-1">
           <option value="">全部项目状态</option>
           <option value="bidding">竞价进行中</option>
           <option value="enrolling">报名征集中</option>
@@ -311,31 +315,31 @@ onMounted(() => fetchOverview());
         </select>
         <input v-model="filters.minArea" @change="fetchOverview" type="number" placeholder="最小面积(亩)" class="apple-input py-1.5 tabular-nums" />
         <input v-model="filters.maxArea" @change="fetchOverview" type="number" placeholder="最大面积(亩)" class="apple-input py-1.5 tabular-nums" />
-        <input v-model="filters.maxPrice" @change="fetchOverview" type="number" placeholder="最高总价上限(元)" class="apple-input py-1.5 tabular-nums" />
+        <input v-model="filters.maxPrice" @change="fetchOverview" type="number" placeholder="最高总价(元)" class="apple-input py-1.5 tabular-nums col-span-2 sm:col-span-1" />
       </div>
     </div>
 
     <!-- Interactive Split View: Sticky GIS Map + Scrollable Property Rail -->
-    <div class="grid lg:grid-cols-12 gap-6 items-start">
-      <div class="lg:col-span-7 lg:sticky lg:top-20 space-y-2.5">
+    <div class="grid lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+      <div class="lg:col-span-7 lg:sticky lg:top-20 space-y-2">
         <GisMapPanel
           :listings="listings"
           :service-centers="serviceCenters"
           :highlight-unpaid-alert="true"
           :focus-coords="focusCoords"
-          height-class="h-[520px]"
+          height-class="h-[300px] sm:h-[400px] lg:h-[520px]"
           @quick-enroll="handleQuickEnroll"
           @open3d="(item) => (active3dParcel = item)"
           @select-listing="(item) => (selectedCardId = item.id)"
         />
-        <div class="text-[11.5px] text-[#86868B] px-1.5 flex flex-wrap justify-between gap-2">
-          <span>点选右侧卡片平滑飞跃至对应宗地，点击地图矢量图斑可调阅三维地形与界址详情</span>
-          <span>已标注 {{ serviceCenters.length }} 处线下交易服务网点</span>
+        <div class="text-[11px] sm:text-[11.5px] text-[#86868B] px-1 flex flex-wrap justify-between gap-1.5">
+          <span>点选标的卡片可定位至宗地，点击地图多边形可调阅三维地形</span>
+          <span>已标注 {{ serviceCenters.length }} 处线下服务网点</span>
         </div>
       </div>
 
-      <div class="lg:col-span-5 space-y-3.5 max-h-[552px] overflow-y-auto pr-1">
-        <div v-if="listings.length === 0" class="apple-card p-10 text-center space-y-3">
+      <div class="lg:col-span-5 space-y-3 sm:space-y-3.5 lg:max-h-[552px] lg:overflow-y-auto lg:pr-1">
+        <div v-if="listings.length === 0" class="apple-card p-8 sm:p-10 text-center space-y-3">
           <div class="text-sm font-medium text-[#1D1D1F]">未检索到符合筛选条件的挂牌标的</div>
           <div class="text-xs text-[#86868B]">可放宽区域、品种或面积区间后再试</div>
           <button @click="resetFilters" class="apple-btn-secondary text-xs mx-auto">
@@ -349,22 +353,22 @@ onMounted(() => fetchOverview());
           :key="item.id"
           @click="locateOnMap(item)"
           :class="selectedCardId === item.id ? 'ring-2 ring-[#0071E3] border-transparent' : ''"
-          class="apple-card apple-card-hover p-5 cursor-pointer"
+          class="apple-card apple-card-hover p-4 sm:p-5 cursor-pointer"
         >
           <div class="flex justify-between items-center gap-2">
-            <div class="flex items-center gap-2">
-              <span class="text-[11px] font-mono text-[#86868B]">{{ item.code }}</span>
-              <span class="text-[11px] px-2 py-0.5 rounded-md bg-[#F5F5F7] text-[#6E6E73] font-medium">{{ item.category }}</span>
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[11px] font-mono text-[#86868B] shrink-0">{{ item.code }}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-md bg-[#F5F5F7] text-[#6E6E73] font-medium truncate">{{ item.category }}</span>
             </div>
-            <span :class="statusLabels[item.status]?.cls || 'bg-black/5 text-[#6E6E73]'" class="apple-badge">
+            <span :class="statusLabels[item.status]?.cls || 'bg-black/5 text-[#6E6E73]'" class="apple-badge shrink-0">
               <i class="w-1.5 h-1.5 rounded-full" :class="statusLabels[item.status]?.dot || 'bg-[#86868B]'"></i>
               {{ statusLabels[item.status]?.text || item.status }}
             </span>
           </div>
 
-          <h3 class="font-semibold text-[15.5px] text-[#1D1D1F] leading-snug mt-2.5">{{ item.title }}</h3>
+          <h3 class="font-semibold text-[15px] sm:text-[15.5px] text-[#1D1D1F] leading-snug mt-2">{{ item.title }}</h3>
 
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#6E6E73] mt-2 tabular-nums">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-[#6E6E73] mt-2 tabular-nums">
             <span>{{ item.region_name }} · {{ item.village_name }}</span>
             <span class="text-black/15">|</span>
             <span class="font-medium text-[#1D1D1F]">{{ item.area_mu }} 亩 · {{ item.lease_years }} 年</span>
@@ -372,24 +376,24 @@ onMounted(() => fetchOverview());
             <span>{{ modeLabels[item.trade_mode] || item.trade_mode }}</span>
           </div>
 
-          <div class="mt-4 pt-3.5 border-t border-black/[0.05] flex justify-between items-end gap-2">
+          <div class="mt-3.5 pt-3 border-t border-black/[0.05] flex flex-wrap justify-between items-end gap-3">
             <div>
               <div class="text-[11px] text-[#86868B] tabular-nums">
-                当前报价 · 折合 ¥{{ (Number(item.current_price) / Math.max(0.1, Number(item.area_mu)) / Math.max(1, Number(item.lease_years))).toFixed(0) }}/亩/年
+                折合 ¥{{ (Number(item.current_price) / Math.max(0.1, Number(item.area_mu)) / Math.max(1, Number(item.lease_years))).toFixed(0) }}/亩/年
               </div>
-              <div class="text-[21px] font-semibold text-[#1D1D1F] tabular-nums tracking-tight mt-0.5">
+              <div class="text-[20px] sm:text-[21px] font-semibold text-[#1D1D1F] tabular-nums tracking-tight mt-0.5">
                 ¥{{ Number(item.current_price).toLocaleString() }}
               </div>
             </div>
-            <div class="flex items-center gap-1.5" @click.stop>
-              <button @click="quickLookListing = item" class="apple-btn-secondary px-3 py-1.5 text-xs" title="侧栏快速预览">
+            <div class="flex items-center gap-1.5 ml-auto" @click.stop>
+              <button @click="quickLookListing = item" class="apple-btn-secondary px-2.5 sm:px-3 py-1.5 text-xs" title="侧栏快速预览">
                 <Eye class="w-3.5 h-3.5 text-[#6E6E73]" />
                 <span>速览</span>
               </button>
               <button @click="active3dParcel = item" class="apple-btn-secondary px-2.5 py-1.5 text-xs" title="三维宗地高程模型">
                 <Box class="w-3.5 h-3.5 text-[#6E6E73]" />
               </button>
-              <button @click="router.push(`/bidding/${item.id}`)" class="apple-btn-primary px-3.5 py-1.5 text-xs">
+              <button @click="router.push(`/bidding/${item.id}`)" class="apple-btn-primary px-3 sm:px-3.5 py-1.5 text-xs">
                 <span>{{ item.status === 'bidding' ? '参与竞价' : '查看详情' }}</span>
               </button>
             </div>
@@ -399,23 +403,23 @@ onMounted(() => fetchOverview());
     </div>
 
     <!-- Bottom Bento: Category Breakdown & Policy Library -->
-    <div class="grid md:grid-cols-2 gap-6">
-      <div class="apple-card p-6 space-y-4">
+    <div class="grid md:grid-cols-2 gap-5 sm:gap-6">
+      <div class="apple-card p-5 sm:p-6 space-y-4">
         <div class="flex justify-between items-center">
           <div>
-            <h3 class="font-semibold text-[16px] text-[#1D1D1F]">各品种交易规模分布</h3>
+            <h3 class="font-semibold text-[15.5px] sm:text-[16px] text-[#1D1D1F]">各品种交易规模分布</h3>
             <p class="text-[11.5px] text-[#86868B] mt-0.5">按确权宗地挂牌与成交金额实时汇总</p>
           </div>
-          <button @click="router.push('/bigscreen')" class="text-xs text-[#0071E3] font-medium hover:underline">态势看板 →</button>
+          <button @click="router.push('/bigscreen')" class="text-xs text-[#0071E3] font-medium hover:underline shrink-0">态势看板 →</button>
         </div>
         <div class="space-y-3.5 pt-1">
           <div v-for="row in analytics.categoryRanking" :key="row.category" class="space-y-1.5">
-            <div class="flex justify-between text-[13px]">
-              <span class="font-medium text-[#1D1D1F]">
+            <div class="flex justify-between items-baseline gap-2 text-[12.5px] sm:text-[13px]">
+              <span class="font-medium text-[#1D1D1F] truncate">
                 {{ row.category }}
-                <span class="text-[#86868B] font-normal text-xs ml-1.5 tabular-nums">{{ row.dealCount }} 宗 · {{ row.totalAreaMu }} 亩</span>
+                <span class="text-[#86868B] font-normal text-xs ml-1 tabular-nums">{{ row.dealCount }}宗 · {{ row.totalAreaMu }}亩</span>
               </span>
-              <span class="font-semibold text-[#1D1D1F] tabular-nums">¥{{ (row.totalAmount / 10000).toFixed(1) }} 万</span>
+              <span class="font-semibold text-[#1D1D1F] tabular-nums shrink-0">¥{{ (row.totalAmount / 10000).toFixed(1) }} 万</span>
             </div>
             <div class="h-2 bg-[#F5F5F7] rounded-full overflow-hidden">
               <div
@@ -427,14 +431,14 @@ onMounted(() => fetchOverview());
         </div>
       </div>
 
-      <div class="apple-card p-6 space-y-4">
-        <div class="flex flex-wrap justify-between items-center gap-2">
+      <div class="apple-card p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2.5">
           <div>
-            <h3 class="font-semibold text-[16px] text-[#1D1D1F]">政策法规与流程指引库</h3>
+            <h3 class="font-semibold text-[15.5px] sm:text-[16px] text-[#1D1D1F]">政策法规与流程指引库</h3>
             <p class="text-[11.5px] text-[#86868B] mt-0.5">涉农产权流转、鉴证及回建房过户规范</p>
           </div>
-          <div class="flex items-center gap-2">
-            <input v-model="policyKeyword" placeholder="搜索政策关键词..." class="apple-input py-1 px-3 text-xs w-36" />
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <input v-model="policyKeyword" placeholder="搜索政策关键词..." class="apple-input py-1.5 sm:py-1 px-3 text-xs flex-1 sm:w-36" />
             <button @click="router.push('/ai-butler')" class="text-xs text-[#0071E3] font-medium hover:underline shrink-0">材料预审 →</button>
           </div>
         </div>

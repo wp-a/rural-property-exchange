@@ -237,13 +237,13 @@ export function generateSmartContractHtml(params: {
     <li>标的名称：${params.title}（所属行政区划：${params.regionName}）</li>
     <li>原权属证书编号：<strong>${params.certNo}</strong></li>
     <li>核定交易面积：<strong>${params.areaInfo}</strong></li>
-    <li>GIS CGCS2000 界址拐点坐标串：<code>${params.coordsSummary}</code>（经平台 GIS 拓扑检测无权属交叉重叠）</li>
+    <li>GIS CGCS2000 界址拐点坐标串：<code style="word-break:break-all;">${params.coordsSummary}</code>（经平台 GIS 拓扑检测无权属交叉重叠）</li>
   </ul>
   <p><strong>第二条 交易方式、价款与结算</strong></p>
   <p>本标的通过市农村产权交易平台公开成交，成交总价款为人民币 <strong>¥${params.amount.toLocaleString('zh-CN')} 元</strong>${params.leaseYears ? `（流转期限 ${params.leaseYears} 年）` : ''}。乙方已缴纳交易保证金自动转为履约价款，尾款通过平台监管账户清算。</p>
   <p><strong>第三条 用途管制与违约责任</strong></p>
   <p>乙方须严格按照核定用途合法利用标的物，严禁擅自改变农林用途或突破规划红线；逾期未支付价款的，保证金不予退还并纳入失信预警。</p>
-  <div style="margin-top:28px;display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #94a3b8;padding-top:16px;">
+  <div style="margin-top:24px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;border-top:1px dashed #94a3b8;padding-top:16px;">
     <div>
       <div>甲方电子签名：${params.transferor}（已实名核验）</div>
       <div>乙方电子签名：${params.transferee}（已实名核验）</div>

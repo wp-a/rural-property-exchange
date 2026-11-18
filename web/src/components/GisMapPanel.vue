@@ -169,7 +169,7 @@ function renderOverlays() {
         : `估值 ¥${(Number(item.assessed_value || 0) / 10000).toFixed(1)} 万`;
 
       const popupDiv = document.createElement('div');
-      popupDiv.className = 'text-xs space-y-2 min-w-[240px] p-1 text-[#1d1d1f]';
+      popupDiv.className = 'text-xs space-y-2 min-w-[196px] sm:min-w-[240px] max-w-[250px] p-1 text-[#1d1d1f]';
       popupDiv.innerHTML = `
         <div class="text-[10px] font-mono text-[#86868b] tracking-wide">${item.cert_no || '空间权属已备案'}</div>
         <div class="font-semibold text-[13.5px] leading-snug text-[#1d1d1f]">${item.title}</div>
@@ -317,7 +317,7 @@ onBeforeUnmount(() => {
     <!-- 手绘测亩浮层工具条 -->
     <div
       v-if="enableDraw"
-      class="absolute top-3.5 left-14 z-[500] flex items-center gap-1.5 bg-white/90 backdrop-blur-xl rounded-full shadow-[0_6px_20px_rgba(0,0,0,0.12)] border border-black/[0.06] px-2 py-1 text-xs"
+      class="absolute bottom-12 left-2.5 sm:bottom-auto sm:top-3.5 sm:left-14 z-[500] flex items-center gap-1.5 bg-white/92 backdrop-blur-xl rounded-full shadow-[0_6px_20px_rgba(0,0,0,0.12)] border border-black/[0.06] px-2 py-1 text-xs max-w-[calc(100%-20px)]"
     >
       <button
         v-if="!isDrawing"
@@ -328,62 +328,62 @@ onBeforeUnmount(() => {
         <span>手绘宗地边界</span>
       </button>
       <template v-else>
-        <span class="px-2.5 text-[#1D1D1F] font-medium tabular-nums">
+        <span class="px-2 text-[#1D1D1F] font-medium tabular-nums truncate">
           已落桩 {{ drawPoints.length }} 点
           <template v-if="drawPoints.length >= 3"> · 约 {{ liveDrawnMu }} 亩</template>
         </span>
         <button
           @click="finishDraw"
-          class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#0071E3] text-white font-medium hover:bg-[#0077ED] transition"
+          class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full bg-[#0071E3] text-white font-medium hover:bg-[#0077ED] transition shrink-0"
         >
           <Check class="w-3.5 h-3.5" />
-          <span>闭合测算</span>
+          <span>闭合</span>
         </button>
-        <button @click="clearDraw" class="p-1 rounded-full hover:bg-black/5 text-[#6E6E73]">
+        <button @click="clearDraw" class="p-1 rounded-full hover:bg-black/5 text-[#6E6E73] shrink-0">
           <X class="w-3.5 h-3.5" />
         </button>
       </template>
     </div>
 
     <!-- Apple Maps 风格图层分段切换器 -->
-    <div class="absolute top-3.5 right-3.5 z-[500] bg-white/90 backdrop-blur-xl rounded-full shadow-[0_6px_20px_rgba(0,0,0,0.12)] border border-black/[0.06] p-1 flex text-[12px]">
+    <div class="absolute top-2.5 sm:top-3.5 right-2.5 sm:right-3.5 z-[500] bg-white/90 backdrop-blur-xl rounded-full shadow-[0_6px_20px_rgba(0,0,0,0.12)] border border-black/[0.06] p-1 flex text-[11.5px] sm:text-[12px]">
       <button
         @click="baseMode = 'sat'"
         :class="baseMode === 'sat' ? 'bg-[#1D1D1F] text-white shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-        class="px-3 py-1 rounded-full font-medium transition-all"
+        class="px-2.5 sm:px-3 py-1 rounded-full font-medium transition-all"
       >
-        卫星影像
+        <span class="sm:hidden">卫星</span><span class="hidden sm:inline">卫星影像</span>
       </button>
       <button
         @click="baseMode = 'vec'"
         :class="baseMode === 'vec' ? 'bg-[#1D1D1F] text-white shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-        class="px-3 py-1 rounded-full font-medium transition-all"
+        class="px-2.5 sm:px-3 py-1 rounded-full font-medium transition-all"
       >
-        标准地图
+        <span class="sm:hidden">标准</span><span class="hidden sm:inline">标准地图</span>
       </button>
       <button
         @click="showHeatmap = !showHeatmap"
         :class="showHeatmap ? 'bg-[#FF3B30] text-white shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-        class="px-3 py-1 rounded-full font-medium transition-all"
+        class="px-2.5 sm:px-3 py-1 rounded-full font-medium transition-all"
       >
-        热力图层
+        <span class="sm:hidden">热力</span><span class="hidden sm:inline">热力图层</span>
       </button>
       <button
         @click="resetFullView"
         title="复位全域视角"
-        class="px-2.5 py-1 rounded-full text-[#6E6E73] hover:text-[#1D1D1F] transition-all flex items-center"
+        class="px-2 sm:px-2.5 py-1 rounded-full text-[#6E6E73] hover:text-[#1D1D1F] transition-all flex items-center"
       >
         <Compass class="w-3.5 h-3.5" />
       </button>
     </div>
 
     <!-- 底部极简毛玻璃图例 -->
-    <div class="absolute bottom-3.5 left-3.5 z-[500] bg-[#141417]/82 backdrop-blur-xl text-white/92 text-[11px] px-3.5 py-1.5 rounded-full flex flex-wrap gap-3.5 items-center border border-white/12 shadow-lg">
-      <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#0071e3] inline-block"></i>农地</span>
-      <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#30d158] inline-block"></i>林权</span>
-      <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#ff9f0a] inline-block"></i>宅基地/回建房</span>
-      <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#32ade6] inline-block"></i>养殖水面</span>
-      <span class="flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-[#ff3b30] inline-block"></i>待核预警</span>
+    <div class="absolute bottom-2.5 sm:bottom-3.5 left-2.5 sm:left-3.5 max-w-[calc(100%-20px)] z-[500] bg-[#141417]/82 backdrop-blur-xl text-white/92 text-[10.5px] sm:text-[11px] px-3 sm:px-3.5 py-1.5 rounded-full flex flex-nowrap overflow-x-auto no-scrollbar whitespace-nowrap gap-3 sm:gap-3.5 items-center border border-white/12 shadow-lg">
+      <span class="flex items-center gap-1.5 shrink-0"><i class="w-2 h-2 rounded-full bg-[#0071e3] inline-block"></i>农地</span>
+      <span class="flex items-center gap-1.5 shrink-0"><i class="w-2 h-2 rounded-full bg-[#30d158] inline-block"></i>林权</span>
+      <span class="flex items-center gap-1.5 shrink-0"><i class="w-2 h-2 rounded-full bg-[#ff9f0a] inline-block"></i>宅基地/回建房</span>
+      <span class="flex items-center gap-1.5 shrink-0"><i class="w-2 h-2 rounded-full bg-[#32ade6] inline-block"></i>养殖水面</span>
+      <span class="flex items-center gap-1.5 shrink-0"><i class="w-2 h-2 rounded-full bg-[#ff3b30] inline-block"></i>待核预警</span>
     </div>
 
     <!-- 实时 CGCS2000 经纬坐标浮标 -->

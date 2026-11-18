@@ -118,9 +118,9 @@ onMounted(() => loadCases());
 
     <div class="grid lg:grid-cols-12 gap-6 items-start">
       <!-- Left: Titanium iPhone Simulator Frame + Village Notice Board -->
-      <div class="lg:col-span-4 space-y-6">
-        <div class="bg-gradient-to-b from-[#2C2C2E] to-[#141417] p-3 rounded-[46px] shadow-[0_24px_60px_rgba(0,0,0,0.18)] border border-white/20">
-          <div class="bg-white rounded-[36px] p-5 space-y-4">
+      <div class="lg:col-span-4 space-y-5 sm:space-y-6">
+        <div class="bg-gradient-to-b from-[#2C2C2E] to-[#141417] p-2.5 sm:p-3 rounded-[38px] sm:rounded-[46px] shadow-[0_24px_60px_rgba(0,0,0,0.18)] border border-white/20">
+          <div class="bg-white rounded-[30px] sm:rounded-[36px] p-4 sm:p-5 space-y-4">
             <!-- iOS Status Bar + Dynamic Island Pill -->
             <div class="flex items-center justify-between px-1 text-[11px] font-semibold text-[#1D1D1F] tabular-nums">
               <span>09:41</span>
@@ -223,8 +223,8 @@ onMounted(() => loadCases());
       </div>
 
       <!-- Right: 3-Tier Workflow Timeline & Dispute Center -->
-      <div class="lg:col-span-8 space-y-5">
-        <div v-for="c in cases" :key="c.id" class="apple-card p-6 space-y-4">
+      <div class="lg:col-span-8 space-y-4 sm:space-y-5">
+        <div v-for="c in cases" :key="c.id" class="apple-card p-4.5 sm:p-6 space-y-4">
           <div class="flex flex-wrap justify-between items-start gap-3">
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
@@ -268,13 +268,13 @@ onMounted(() => loadCases());
           </div>
 
           <!-- Clean Step Progress Bar -->
-          <div class="grid grid-cols-5 gap-2 pt-1">
+          <div class="grid grid-cols-5 gap-1.5 sm:gap-2 pt-1">
             <div v-for="(label, idx) in ['村级初审', '区级复审', '市级终审', '双端公示', '签发归档']" :key="label" class="space-y-1.5">
               <div
                 class="h-1.5 rounded-full transition-colors"
                 :class="(stageMap[c.current_stage]?.step || 0) >= idx + 1 ? 'bg-[#0071E3]' : 'bg-[#E8E8ED]'"
               ></div>
-              <div class="text-[11px] text-center" :class="(stageMap[c.current_stage]?.step || 0) >= idx + 1 ? 'text-[#1D1D1F] font-medium' : 'text-[#86868B]'">
+              <div class="text-[10px] sm:text-[11px] text-center truncate" :class="(stageMap[c.current_stage]?.step || 0) >= idx + 1 ? 'text-[#1D1D1F] font-medium' : 'text-[#86868B]'">
                 {{ label }}
               </div>
             </div>

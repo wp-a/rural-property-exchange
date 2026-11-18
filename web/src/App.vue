@@ -1,7 +1,23 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Bell, Search, Sparkles, ChevronDown, ArrowUpRight, X, ShieldCheck } from 'lucide-vue-next';
+import {
+  Bell,
+  Search,
+  Sparkles,
+  ChevronDown,
+  ArrowUpRight,
+  X,
+  ShieldCheck,
+  Compass,
+  Gavel,
+  FolderKanban,
+  FileCheck2,
+  LayoutGrid,
+  Settings,
+  FileText,
+  BarChart3,
+} from 'lucide-vue-next';
 import { apiGet, connectRealtime, onRealtime } from './api/client';
 import { loadUsersAndSummary, markNotificationRead, refreshWorkbenchSummary, sessionState, showToast, switchRoleUser } from './stores/session';
 import Sub2ApiHubDrawer from './components/Sub2ApiHubDrawer.vue';
@@ -12,6 +28,7 @@ const showNotifDrawer = ref(false);
 const showSub2ApiHub = ref(false);
 const sub2apiInitialTab = ref<'chat' | 'channel'>('chat');
 const showSpotlight = ref(false);
+const showMobileSheet = ref(false);
 const spotlightQuery = ref('');
 const spotlightPool = ref<any[]>([]);
 const spotlightIdx = ref(0);
@@ -24,14 +41,19 @@ const sub2apiStatus = ref<any>({
 });
 
 const navItems = [
-  { path: '/', label: '项目大厅' },
-  { path: '/bidding/L-2026-102', label: '竞价中心' },
-  { path: '/property', label: '我的产权' },
-  { path: '/admin', label: '交易管理' },
-  { path: '/relocation', label: '回建房联审' },
-  { path: '/ai-butler', label: '材料与合同' },
-  { path: '/bigscreen', label: '态势看板' },
+  { path: '/', label: '项目大厅', short: '大厅', desc: 'GIS 地图与挂牌检索', icon: Compass },
+  { path: '/bidding/L-2026-102', label: '竞价中心', short: '竞价', desc: '实时报价与阶梯走势', icon: Gavel },
+  { path: '/property', label: '我的产权', short: '产权', desc: '档案、鉴证与抵押融资', icon: FolderKanban },
+  { path: '/relocation', label: '回建房联审', short: '联审', desc: '村区市三级审批与公示', icon: FileCheck2 },
+  { path: '/admin', label: '交易管理', short: '管理', desc: '保证金、签章与拓扑核验', icon: Settings },
+  { path: '/ai-butler', label: '材料与合同', short: '合同', desc: '12场景要件与示范合同', icon: FileText },
+  { path: '/bigscreen', label: '态势看板', short: '看板', desc: '全域数据与空间驾驶舱', icon: BarChart3 },
 ];
+
+const mobilePrimaryTabs = navItems.slice(0, 4);
+const isSecondaryRouteActive = computed(() =>
+  ['/admin', '/ai-butler', '/bigscreen'].some((prefix) => route.path.startsWith(prefix))
+);
 
 const unreadCount = computed(() => sessionState.notifications.filter((n) => !n.is_read).length);
 
@@ -47,12 +69,23 @@ watch(spotlightQuery, () => {
   spotlightIdx.value = 0;
 });
 
+function isRouteActive(itemPath: string) {
+  return itemPath === '/' ? route.path === '/' : route.path.startsWith('/' + itemPath.split('/')[1]);
+}
+
+function goMobileNav(path: string) {
+  showMobileSheet.value = false;
+  router.push(path);
+}
+
 function openHub(tab: 'chat' | 'channel') {
+  showMobileSheet.value = false;
   sub2apiInitialTab.value = tab;
   showSub2ApiHub.value = true;
 }
 
 async function openSpotlightModal() {
+  showMobileSheet.value = false;
   showSpotlight.value = true;
   spotlightQuery.value = '';
   spotlightIdx.value = 0;
@@ -106,6 +139,7 @@ function onGlobalKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
     showSpotlight.value = false;
     showNotifDrawer.value = false;
+    showMobileSheet.value = false;
   }
 }
 
@@ -137,32 +171,37 @@ onBeforeUnmount(() => {
   <div class="min-h-screen flex flex-col text-[#1D1D1F]">
     <!-- Apple Frosted Translucent Navigation Bar -->
     <header class="no-print apple-glass border-b border-black/[0.06] sticky top-0 z-[800]">
-      <div class="max-w-[1400px] mx-auto px-5 h-[58px] flex items-center justify-between gap-4">
+      <div class="max-w-[1400px] mx-auto px-3.5 sm:px-5 h-[54px] sm:h-[58px] flex items-center justify-between gap-2 sm:gap-4">
         <!-- Geometric Architectural Brand Mark -->
-        <div @click="router.push('/')" class="flex items-center gap-3 cursor-pointer shrink-0 group">
+        <div @click="router.push('/')" class="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0 group">
           <div
-            class="w-9 h-9 rounded-[11px] bg-[#1D1D1F] text-white flex items-center justify-center shadow-[0_2px_8px_rgba(0,0,0,0.16),inset_0_1px_0_rgba(255,255,255,0.18)] group-hover:bg-[#0071E3] transition-colors duration-300"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-[10px] sm:rounded-[11px] bg-[#1D1D1F] text-white flex items-center justify-center shrink-0 shadow-[0_2px_8px_rgba(0,0,0,0.16),inset_0_1px_0_rgba(255,255,255,0.18)] group-hover:bg-[#0071E3] transition-colors duration-300"
           >
-            <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none">
+            <svg viewBox="0 0 24 24" class="w-[16px] h-[16px] sm:w-[18px] sm:h-[18px]" fill="none">
               <path d="M4.5 17.5L12 5L19.5 17.5H4.5Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" />
               <path d="M8.5 17.5L12 11.5L15.5 17.5" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.4" stroke-linejoin="round" />
               <circle cx="12" cy="14.6" r="1.5" fill="#64D2FF" />
             </svg>
           </div>
-          <div class="hidden sm:block">
-            <div class="font-semibold text-[14.5px] tracking-[-0.02em] text-[#1D1D1F] leading-none">农村产权与回建房交易平台</div>
-            <div class="text-[10.5px] text-[#86868B] tracking-[0.02em] mt-1 font-medium">CGCS2000 Spatial Exchange &amp; Registry</div>
+          <div class="min-w-0">
+            <div class="font-semibold text-[13.5px] sm:text-[14.5px] tracking-[-0.02em] text-[#1D1D1F] leading-none truncate">
+              <span class="sm:hidden">产权与回建房平台</span>
+              <span class="hidden sm:inline">农村产权与回建房交易平台</span>
+            </div>
+            <div class="hidden sm:block text-[10.5px] text-[#86868B] tracking-[0.02em] mt-1 font-medium">
+              CGCS2000 Spatial Exchange &amp; Registry
+            </div>
           </div>
         </div>
 
-        <!-- Center Capsule Navigation -->
+        <!-- Center Capsule Navigation (Desktop) -->
         <nav class="hidden md:flex items-center gap-0.5 bg-black/[0.038] p-1 rounded-full border border-black/[0.03]">
           <button
             v-for="item in navItems"
             :key="item.path"
             @click="router.push(item.path)"
             :class="
-              (item.path === '/' ? route.path === '/' : route.path.startsWith('/' + item.path.split('/')[1]))
+              isRouteActive(item.path)
                 ? 'bg-white text-[#1D1D1F] font-medium shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
                 : 'text-[#6E6E73] hover:text-[#1D1D1F]'
             "
@@ -173,8 +212,17 @@ onBeforeUnmount(() => {
         </nav>
 
         <!-- Right System Controls -->
-        <div class="flex items-center gap-2 shrink-0">
-          <!-- Spotlight Search Trigger -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Mobile Search Button -->
+          <button
+            @click="openSpotlightModal"
+            class="lg:hidden w-8 h-8 rounded-full bg-black/[0.04] active:bg-black/[0.09] flex items-center justify-center text-[#1D1D1F] transition"
+            title="全局检索"
+          >
+            <Search class="w-4 h-4" />
+          </button>
+
+          <!-- Desktop Spotlight Search Trigger -->
           <button
             @click="openSpotlightModal"
             class="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/[0.04] hover:bg-black/[0.07] border border-black/[0.03] text-[#6E6E73] text-xs transition"
@@ -184,13 +232,13 @@ onBeforeUnmount(() => {
             <kbd class="text-[10px] font-sans text-[#86868B] bg-white/90 px-1.5 py-0.2 rounded-md border border-black/[0.06] shadow-2xs">⌘K</kbd>
           </button>
 
-          <!-- Role Selector -->
-          <div class="relative flex items-center bg-black/[0.04] hover:bg-black/[0.07] border border-black/[0.03] rounded-full px-3 py-1.5 transition">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#30D158] mr-2 shrink-0"></span>
+          <!-- Role Selector (Desktop & Tablet; Mobile also accessible in sheet) -->
+          <div class="hidden xs:flex sm:flex relative items-center bg-black/[0.04] hover:bg-black/[0.07] border border-black/[0.03] rounded-full px-2.5 sm:px-3 py-1.5 transition">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#30D158] mr-1.5 sm:mr-2 shrink-0"></span>
             <select
               :value="sessionState.currentUser.id"
               @change="switchRoleUser(($event.target as HTMLSelectElement).value)"
-              class="appearance-none bg-transparent pr-4 text-xs font-medium text-[#1D1D1F] focus:outline-none cursor-pointer max-w-[142px] truncate"
+              class="appearance-none bg-transparent pr-3.5 text-xs font-medium text-[#1D1D1F] focus:outline-none cursor-pointer max-w-[84px] sm:max-w-[142px] truncate"
             >
               <option v-for="u in sessionState.users" :key="u.id" :value="u.id">
                 {{ u.name }}
@@ -212,10 +260,10 @@ onBeforeUnmount(() => {
           <!-- Intelligent Advisor Trigger -->
           <button
             @click="openHub('chat')"
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1D1D1F] hover:bg-[#2C2C2E] text-white text-xs font-medium transition active:scale-[0.98] shadow-[0_2px_8px_rgba(0,0,0,0.14)]"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#1D1D1F] hover:bg-[#2C2C2E] text-white text-xs font-medium transition active:scale-[0.98] shadow-[0_2px_8px_rgba(0,0,0,0.14)]"
           >
             <Sparkles class="w-3.5 h-3.5 text-[#64D2FF]" />
-            <span class="hidden sm:inline">顾问</span>
+            <span>顾问</span>
           </button>
         </div>
       </div>
@@ -225,24 +273,24 @@ onBeforeUnmount(() => {
     <Transition name="fade">
       <div
         v-if="sessionState.toastMessage"
-        class="no-print fixed top-18 left-1/2 -translate-x-1/2 z-[1200] bg-[#1D1D1F]/92 backdrop-blur-xl text-white px-5 py-2.5 rounded-full shadow-[0_14px_36px_rgba(0,0,0,0.2)] border border-white/10 text-[13px] font-medium flex items-center gap-2.5"
+        class="no-print fixed top-16 left-1/2 -translate-x-1/2 z-[1200] max-w-[calc(100vw-24px)] bg-[#1D1D1F]/92 backdrop-blur-xl text-white px-4 sm:px-5 py-2.5 rounded-full shadow-[0_14px_36px_rgba(0,0,0,0.2)] border border-white/10 text-[12.5px] sm:text-[13px] font-medium flex items-center gap-2"
       >
-        <span class="w-1.5 h-1.5 rounded-full bg-[#30D158]"></span>
-        <span>{{ sessionState.toastMessage }}</span>
+        <span class="w-1.5 h-1.5 rounded-full bg-[#30D158] shrink-0"></span>
+        <span class="truncate">{{ sessionState.toastMessage }}</span>
       </div>
     </Transition>
 
-    <!-- Notification Popover -->
+    <!-- Notification Popover (Responsive Width on Mobile) -->
     <Transition name="fade">
       <div
         v-if="showNotifDrawer"
-        class="no-print fixed right-5 top-16 z-[1100] w-92 bg-white/95 backdrop-blur-2xl rounded-[24px] shadow-[0_24px_56px_rgba(0,0,0,0.14)] border border-black/[0.06] p-4 space-y-3"
+        class="no-print fixed inset-x-3 sm:left-auto sm:right-5 top-15 sm:top-16 z-[1100] sm:w-96 bg-white/96 backdrop-blur-2xl rounded-[24px] shadow-[0_24px_56px_rgba(0,0,0,0.16)] border border-black/[0.06] p-4 space-y-3"
       >
         <div class="flex justify-between items-center px-1">
           <span class="font-semibold text-[13px] text-[#1D1D1F]">站内与政务邮件回执</span>
           <button @click="showNotifDrawer = false" class="text-xs text-[#0071E3] font-medium">完成</button>
         </div>
-        <div class="max-h-80 overflow-y-auto space-y-2 pr-0.5">
+        <div class="max-h-72 sm:max-h-80 overflow-y-auto space-y-2 pr-0.5">
           <div
             v-for="n in sessionState.notifications"
             :key="n.id"
@@ -251,7 +299,7 @@ onBeforeUnmount(() => {
             class="p-3 rounded-2xl border border-transparent text-xs cursor-pointer transition hover:bg-[#F5F5F7]"
           >
             <div class="flex justify-between items-center gap-2">
-              <span class="font-semibold text-[#1D1D1F]">{{ n.title }}</span>
+              <span class="font-semibold text-[#1D1D1F] truncate">{{ n.title }}</span>
               <span class="text-[10px] text-[#86868B] shrink-0">双通道已送达</span>
             </div>
             <div class="text-[#6E6E73] mt-0.5 leading-relaxed">{{ n.content }}</div>
@@ -260,49 +308,49 @@ onBeforeUnmount(() => {
       </div>
     </Transition>
 
-    <!-- ⌘K Spotlight Search Modal with Keyboard Navigation -->
+    <!-- ⌘K Spotlight Search Modal -->
     <Transition name="fade">
       <div
         v-if="showSpotlight"
-        class="no-print fixed inset-0 z-[1250] bg-black/30 backdrop-blur-sm flex items-start justify-center pt-24 p-4"
+        class="no-print fixed inset-0 z-[1250] bg-black/30 backdrop-blur-sm flex items-start justify-center pt-14 sm:pt-24 p-3 sm:p-4"
         @click.self="showSpotlight = false"
       >
-        <div class="bg-white/96 backdrop-blur-2xl rounded-[24px] max-w-xl w-full shadow-[0_28px_72px_rgba(0,0,0,0.22)] border border-black/[0.08] overflow-hidden">
-          <div class="flex items-center gap-3 px-5 py-4 border-b border-black/[0.06]">
-            <Search class="w-4 h-4 text-[#86868B]" />
+        <div class="bg-white/96 backdrop-blur-2xl rounded-[22px] sm:rounded-[24px] max-w-xl w-full shadow-[0_28px_72px_rgba(0,0,0,0.22)] border border-black/[0.08] overflow-hidden">
+          <div class="flex items-center gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-black/[0.06]">
+            <Search class="w-4 h-4 text-[#86868B] shrink-0" />
             <input
               v-model="spotlightQuery"
               autofocus
-              placeholder="搜索挂牌项目、证号、村镇或回建房联审案件..."
-              class="flex-1 bg-transparent text-[15px] text-[#1D1D1F] placeholder-[#86868B] outline-none"
+              placeholder="搜索挂牌项目、证号、村镇或回建房案件..."
+              class="flex-1 bg-transparent text-[15px] text-[#1D1D1F] placeholder-[#86868B] outline-none min-w-0"
             />
-            <button @click="showSpotlight = false" class="text-[#86868B] hover:text-[#1D1D1F]">
+            <button @click="showSpotlight = false" class="text-[#86868B] hover:text-[#1D1D1F] p-1">
               <X class="w-4 h-4" />
             </button>
           </div>
-          <div class="max-h-80 overflow-y-auto p-2">
+          <div class="max-h-[60vh] sm:max-h-80 overflow-y-auto p-2">
             <div
               v-for="(item, i) in filteredSpotlight"
               :key="item.id"
               @click="jumpSpotlight(item)"
               @mouseenter="spotlightIdx = i"
               :class="spotlightIdx === i ? 'bg-[#F5F5F7]' : ''"
-              class="px-3.5 py-2.5 rounded-2xl cursor-pointer flex justify-between items-center transition"
+              class="px-3 sm:px-3.5 py-2.5 rounded-2xl cursor-pointer flex justify-between items-center gap-2 transition"
             >
-              <div>
+              <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-black/[0.05] text-[#6E6E73] font-medium">{{ item.tag }}</span>
-                  <span class="text-[13px] font-medium text-[#1D1D1F]">{{ item.title }}</span>
+                  <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-black/[0.05] text-[#6E6E73] font-medium shrink-0">{{ item.tag }}</span>
+                  <span class="text-[13px] font-medium text-[#1D1D1F] truncate">{{ item.title }}</span>
                 </div>
-                <div class="text-[11.5px] text-[#86868B] mt-0.5 tabular-nums">{{ item.sub }}</div>
+                <div class="text-[11.5px] text-[#86868B] mt-0.5 tabular-nums truncate">{{ item.sub }}</div>
               </div>
-              <ArrowUpRight class="w-4 h-4 text-[#86868B]" />
+              <ArrowUpRight class="w-4 h-4 text-[#86868B] shrink-0" />
             </div>
             <div v-if="filteredSpotlight.length === 0" class="py-8 text-center text-xs text-[#86868B]">
               未检索到匹配的挂牌标的或联审案件
             </div>
           </div>
-          <div class="px-5 py-2.5 bg-[#F5F5F7]/70 border-t border-black/[0.05] flex justify-between items-center text-[11px] text-[#86868B]">
+          <div class="hidden sm:flex px-5 py-2.5 bg-[#F5F5F7]/70 border-t border-black/[0.05] justify-between items-center text-[11px] text-[#86868B]">
             <span>↑↓ 选择条目 · Enter 直达详情</span>
             <span>ESC 关闭</span>
           </div>
@@ -311,7 +359,7 @@ onBeforeUnmount(() => {
     </Transition>
 
     <!-- Main Content with Apple Spring Route Transition -->
-    <main class="flex-1 max-w-[1400px] w-full mx-auto px-5 pt-7 pb-24 md:pb-12">
+    <main class="flex-1 max-w-[1400px] w-full mx-auto px-3.5 sm:px-5 pt-4 sm:pt-7 pb-28 md:pb-12">
       <router-view v-slot="{ Component }">
         <Transition name="page" mode="out-in">
           <component :is="Component" />
@@ -320,15 +368,15 @@ onBeforeUnmount(() => {
     </main>
 
     <!-- Architectural Compliance Footer -->
-    <footer class="no-print border-t border-black/[0.055] bg-white/55 backdrop-blur-md">
-      <div class="max-w-[1400px] mx-auto px-5 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11.5px] text-[#86868B]">
-        <div class="flex flex-wrap items-center gap-4">
+    <footer class="no-print border-t border-black/[0.055] bg-white/55 backdrop-blur-md pb-20 md:pb-0">
+      <div class="max-w-[1400px] mx-auto px-4 sm:px-5 py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[11px] sm:text-[11.5px] text-[#86868B] text-center sm:text-left">
+        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
           <span class="inline-flex items-center gap-1.5 text-[#1D1D1F] font-medium">
             <span class="w-2 h-2 rounded-full" :class="wsConnected ? 'bg-[#30D158]' : 'bg-[#FF9F0A]'"></span>
             <span>{{ wsConnected ? '实时竞价与政务联审总线在线' : '实时链路连接中' }}</span>
           </span>
           <span class="hidden sm:inline text-black/15">|</span>
-          <span>CGCS2000 国家大地坐标系空间拓扑核验</span>
+          <span>CGCS2000 国家大地坐标系核验</span>
           <span class="hidden md:inline text-black/15">|</span>
           <span class="hidden md:inline-flex items-center gap-1">
             <ShieldCheck class="w-3.5 h-3.5 text-[#1D8348]" />
@@ -336,27 +384,94 @@ onBeforeUnmount(() => {
           </span>
         </div>
         <div class="tabular-nums text-[#86868B]">
-          农村综合产权与安置回建房阳光流转平台 · 全流程闭环监管
+          农村综合产权与安置回建房阳光流转平台
         </div>
       </div>
     </footer>
 
-    <!-- Mobile iOS Translucent Floating Dock -->
-    <nav class="no-print md:hidden fixed bottom-3 inset-x-3 z-[850] apple-glass rounded-full border border-black/[0.08] shadow-[0_12px_36px_rgba(0,0,0,0.14)] px-2 py-1.5 flex justify-around">
+    <!-- Mobile iOS Translucent Floating Tab Bar (4 Core Modules + All-Modules Sheet) -->
+    <nav
+      style="bottom: max(0.6rem, env(safe-area-inset-bottom));"
+      class="no-print md:hidden fixed inset-x-3 z-[850] apple-glass rounded-[22px] border border-black/[0.08] shadow-[0_12px_36px_rgba(0,0,0,0.15)] px-1.5 py-1.5 grid grid-cols-5 gap-1"
+    >
       <button
-        v-for="item in navItems.slice(0, 5)"
+        v-for="item in mobilePrimaryTabs"
         :key="item.path"
-        @click="router.push(item.path)"
-        :class="
-          (item.path === '/' ? route.path === '/' : route.path.startsWith('/' + item.path.split('/')[1]))
-            ? 'bg-[#1D1D1F] text-white font-medium'
-            : 'text-[#6E6E73]'
-        "
-        class="px-3 py-1.5 rounded-full text-[11.5px] transition"
+        @click="goMobileNav(item.path)"
+        :class="isRouteActive(item.path) ? 'bg-[#1D1D1F] text-white font-medium shadow-xs' : 'text-[#6E6E73] active:bg-black/[0.05]'"
+        class="py-1.5 rounded-[16px] flex flex-col items-center justify-center gap-0.5 transition"
       >
-        {{ item.label.slice(0, 4) }}
+        <component :is="item.icon" class="w-4 h-4" />
+        <span class="text-[10.5px] leading-none">{{ item.short }}</span>
+      </button>
+
+      <button
+        @click="showMobileSheet = !showMobileSheet"
+        :class="showMobileSheet || isSecondaryRouteActive ? 'bg-[#0071E3] text-white font-medium shadow-xs' : 'text-[#6E6E73] active:bg-black/[0.05]'"
+        class="py-1.5 rounded-[16px] flex flex-col items-center justify-center gap-0.5 transition"
+      >
+        <LayoutGrid class="w-4 h-4" />
+        <span class="text-[10.5px] leading-none">全部</span>
       </button>
     </nav>
+
+    <!-- Mobile All-Modules & Role Switcher iOS Sheet -->
+    <Transition name="fade">
+      <div
+        v-if="showMobileSheet"
+        class="no-print md:hidden fixed inset-0 z-[1120] bg-black/35 backdrop-blur-xs flex items-end"
+        @click.self="showMobileSheet = false"
+      >
+        <div
+          style="padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));"
+          class="bg-white/96 backdrop-blur-2xl w-full rounded-t-[28px] p-5 shadow-[0_-16px_48px_rgba(0,0,0,0.16)] border-t border-black/[0.06] space-y-4"
+        >
+          <div class="w-10 h-1 rounded-full bg-black/15 mx-auto -mt-1"></div>
+          <div class="flex justify-between items-center">
+            <span class="font-semibold text-[15px] text-[#1D1D1F]">全部功能模块与身份切换</span>
+            <button @click="showMobileSheet = false" class="w-7 h-7 rounded-full bg-[#F5F5F7] flex items-center justify-center text-[#6E6E73]">
+              <X class="w-4 h-4" />
+            </button>
+          </div>
+
+          <!-- Role Switcher on Mobile -->
+          <div class="bg-[#F5F5F7] p-3 rounded-2xl flex items-center justify-between gap-3 text-xs">
+            <span class="text-[#6E6E73] shrink-0">当前演示角色</span>
+            <select
+              :value="sessionState.currentUser.id"
+              @change="switchRoleUser(($event.target as HTMLSelectElement).value)"
+              class="apple-input bg-white py-1.5 text-xs font-medium max-w-[200px]"
+            >
+              <option v-for="u in sessionState.users" :key="u.id" :value="u.id">
+                {{ u.name }}
+              </option>
+            </select>
+          </div>
+
+          <!-- 7 Module Cards Grid -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              v-for="item in navItems"
+              :key="item.path"
+              @click="goMobileNav(item.path)"
+              :class="isRouteActive(item.path) ? 'bg-[#0071E3]/[0.08] border-[#0071E3]/30' : 'bg-[#F5F5F7]/85 border-transparent'"
+              class="p-3.5 rounded-2xl border text-left flex items-start gap-2.5 active:scale-[0.98] transition"
+            >
+              <div
+                :class="isRouteActive(item.path) ? 'bg-[#0071E3] text-white' : 'bg-white text-[#1D1D1F]'"
+                class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-2xs"
+              >
+                <component :is="item.icon" class="w-4 h-4" />
+              </div>
+              <div class="min-w-0">
+                <div class="text-[13px] font-semibold text-[#1D1D1F] truncate">{{ item.label }}</div>
+                <div class="text-[11px] text-[#86868B] truncate mt-0.5">{{ item.desc }}</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
 
     <Sub2ApiHubDrawer
       :open="showSub2ApiHub"

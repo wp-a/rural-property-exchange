@@ -40,18 +40,18 @@ function printCert() {
 
 <template>
   <Transition name="fade">
-    <div v-if="cert" class="fixed inset-0 z-[1000] bg-black/45 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto" @click.self="emit('close')">
-      <div class="bg-white rounded-[28px] max-w-3xl w-full shadow-[0_24px_64px_rgba(0,0,0,0.22)] border border-black/[0.06] p-6 md:p-8">
-        <div class="no-print flex justify-between items-center mb-5">
+    <div v-if="cert" class="fixed inset-0 z-[1000] bg-black/45 backdrop-blur-md flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto" @click.self="emit('close')">
+      <div class="bg-white rounded-[22px] sm:rounded-[28px] max-w-3xl w-full my-auto shadow-[0_24px_64px_rgba(0,0,0,0.22)] border border-black/[0.06] p-4 sm:p-6 md:p-8">
+        <div class="no-print flex flex-wrap justify-between items-center gap-2 mb-4 sm:mb-5">
           <div class="text-xs text-[#86868B] font-medium">电子证照档案预览</div>
-          <div class="flex items-center gap-2">
-            <button @click="verifyOnline" class="apple-btn-secondary py-1.5 text-xs">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <button @click="verifyOnline" class="apple-btn-secondary py-1.5 px-2.5 sm:px-3.5 text-xs">
               <ShieldCheck class="w-3.5 h-3.5 text-[#1D8348]" />
-              <span>数字指纹验真</span>
+              <span>指纹验真</span>
             </button>
-            <button @click="printCert" class="apple-btn-primary py-1.5 text-xs">
+            <button @click="printCert" class="apple-btn-primary py-1.5 px-3 sm:px-4 text-xs">
               <Printer class="w-3.5 h-3.5" />
-              <span>打印 / 导出 PDF</span>
+              <span>打印/PDF</span>
             </button>
             <button @click="emit('close')" class="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] flex items-center justify-center text-[#6E6E73]">
               <X class="w-4 h-4" />
@@ -79,21 +79,21 @@ function printCert() {
           </div>
         </div>
 
-        <div class="border border-[#B91C1C]/45 p-7 bg-[#FFFCF7] rounded-2xl">
-          <div class="text-center border-b border-[#B91C1C]/30 pb-5 mb-6">
-            <div class="text-[11px] tracking-[0.25em] text-[#B91C1C] font-medium">农村集体产权与安置回建房流转法定凭证</div>
-            <h2 class="text-2xl md:text-[28px] font-serif font-bold text-[#B91C1C] mt-1.5 tracking-[0.18em]">农村产权交易鉴证书</h2>
+        <div class="border border-[#B91C1C]/45 p-4 sm:p-7 bg-[#FFFCF7] rounded-2xl">
+          <div class="text-center border-b border-[#B91C1C]/30 pb-4 sm:pb-5 mb-4 sm:mb-6">
+            <div class="text-[10px] sm:text-[11px] tracking-[0.12em] sm:tracking-[0.25em] text-[#B91C1C] font-medium">农村集体产权与安置回建房流转法定凭证</div>
+            <h2 class="text-xl sm:text-2xl md:text-[28px] font-serif font-bold text-[#B91C1C] mt-1.5 tracking-[0.08em] sm:tracking-[0.18em]">农村产权交易鉴证书</h2>
             <div class="text-xs text-[#6E6E73] mt-2 tabular-nums">证照编号：<strong class="text-[#1D1D1F]">{{ cert.cert_no }}</strong></div>
           </div>
 
-          <div class="grid md:grid-cols-3 gap-6 text-[13px]">
-            <div class="md:col-span-2 space-y-3 text-[#1D1D1F]">
+          <div class="grid md:grid-cols-3 gap-5 sm:gap-6 text-[13px]">
+            <div class="md:col-span-2 space-y-2.5 sm:space-y-3 text-[#1D1D1F]">
               <div><span class="text-[#86868B]">标的名称：</span><strong class="font-semibold">{{ cert.title }}</strong></div>
-              <div class="grid grid-cols-2 gap-3">
+              <div class="grid sm:grid-cols-2 gap-2 sm:gap-3">
                 <div><span class="text-[#86868B]">转让方：</span><strong class="font-semibold">{{ cert.transferor }}</strong></div>
                 <div><span class="text-[#86868B]">受让方：</span><strong class="font-semibold">{{ cert.transferee }}</strong></div>
               </div>
-              <div class="grid grid-cols-2 gap-3">
+              <div class="grid sm:grid-cols-2 gap-2 sm:gap-3">
                 <div>
                   <span class="text-[#86868B]">成交价款：</span>
                   <strong class="text-[#B91C1C] tabular-nums font-semibold">¥{{ Number(cert.amount).toLocaleString() }} 元</strong>

@@ -104,20 +104,20 @@ onMounted(() => loadAll());
 <template>
   <div class="space-y-6">
     <!-- 用户个人中心实名主体概览条 (第2/5项) -->
-    <div class="apple-card p-5 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <div class="w-11 h-11 rounded-full bg-[#1D1D1F] text-white flex items-center justify-center font-semibold text-base">
+    <div class="apple-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#1D1D1F] text-white flex items-center justify-center font-semibold text-sm sm:text-base shrink-0">
           {{ sessionState.currentUser.name.slice(0, 1) }}
         </div>
-        <div>
-          <div class="font-semibold text-[15px] text-[#1D1D1F]">{{ sessionState.currentUser.name }}</div>
-          <div class="text-xs text-[#86868B] tabular-nums">
-            所属网格：{{ sessionState.currentUser.region_name }} · 联系电话：{{ sessionState.currentUser.phone }}
+        <div class="min-w-0">
+          <div class="font-semibold text-[14.5px] sm:text-[15px] text-[#1D1D1F] truncate">{{ sessionState.currentUser.name }}</div>
+          <div class="text-xs text-[#86868B] tabular-nums truncate">
+            {{ sessionState.currentUser.region_name }} · {{ sessionState.currentUser.phone }}
           </div>
         </div>
       </div>
 
-      <div class="apple-segmented">
+      <div class="apple-segmented w-full lg:w-auto">
         <button
           v-for="t in [
             { key: 'parcels', label: '我的产权' },
@@ -136,10 +136,10 @@ onMounted(() => loadAll());
     </div>
 
     <!-- 1. 产权档案 -->
-    <div v-if="activeTab === 'parcels'" class="space-y-6">
-      <GisMapPanel :parcels="parcels" height-class="h-[340px]" @open3d="(p) => (active3d = p)" />
-      <div class="grid md:grid-cols-2 gap-5">
-        <div v-for="p in parcels" :key="p.id" class="apple-card apple-card-hover p-6 space-y-4">
+    <div v-if="activeTab === 'parcels'" class="space-y-5 sm:space-y-6">
+      <GisMapPanel :parcels="parcels" height-class="h-[260px] sm:h-[340px]" @open3d="(p) => (active3d = p)" />
+      <div class="grid md:grid-cols-2 gap-4 sm:gap-5">
+        <div v-for="p in parcels" :key="p.id" class="apple-card apple-card-hover p-4.5 sm:p-6 space-y-4">
           <div class="flex justify-between items-start gap-3">
             <div>
               <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#F5F5F7] text-[#6E6E73] font-medium">{{ p.category }}</span>
@@ -212,12 +212,12 @@ onMounted(() => loadAll());
         </div>
       </div>
 
-      <div class="apple-card p-6 space-y-4">
+      <div class="apple-card p-4.5 sm:p-6 space-y-4">
         <h3 class="font-semibold text-[16px] text-[#1D1D1F]">交易鉴证书与合同签署状态</h3>
         <div
           v-for="c in certificates"
           :key="c.id"
-          class="p-4 rounded-2xl border border-black/[0.06] bg-[#FFFCF7] flex justify-between items-center gap-4"
+          class="p-4 rounded-2xl border border-black/[0.06] bg-[#FFFCF7] flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3"
         >
           <div class="text-xs space-y-1 min-w-0">
             <div class="flex items-center gap-2">
@@ -226,10 +226,10 @@ onMounted(() => loadAll());
             </div>
             <div class="font-semibold text-[13.5px] text-[#1D1D1F] truncate">{{ c.title }}</div>
             <div class="text-[#6E6E73] tabular-nums">
-              {{ c.transferee }} · ¥{{ Number(c.amount).toLocaleString() }} · 有效期至 {{ c.expires_at?.slice(0, 10) }}
+              {{ c.transferee }} · ¥{{ Number(c.amount).toLocaleString() }} · 有效至 {{ c.expires_at?.slice(0, 10) }}
             </div>
           </div>
-          <button @click="activeCert = c" class="apple-btn-dark py-1.5 text-xs shrink-0">
+          <button @click="activeCert = c" class="apple-btn-dark py-1.5 text-xs w-full sm:w-auto shrink-0">
             <ShieldCheck class="w-3.5 h-3.5" />
             <span>调阅/邮寄</span>
           </button>
@@ -324,7 +324,7 @@ onMounted(() => loadAll());
               </button>
             </div>
           </div>
-          <div class="grid grid-cols-3 gap-2.5 pt-2 border-t border-black/[0.05]">
+          <div class="grid sm:grid-cols-3 gap-2.5 pt-2 border-t border-black/[0.05]">
             <div v-for="rp in ln.repaymentPlan" :key="rp.period" class="bg-[#F5F5F7] p-3 rounded-2xl tabular-nums">
               <div class="font-medium text-[#1D1D1F]">{{ rp.period }}</div>
               <div class="text-[#6E6E73] mt-0.5">¥{{ (rp.principal + rp.interest).toLocaleString() }} · {{ rp.status }}</div>

@@ -14,9 +14,13 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
   background-color: var(--apple-bg);
   background-image:
     radial-gradient(at 12% 0%, rgba(0, 113, 227, 0.045) 0px, transparent 52%),
@@ -30,32 +34,58 @@ body {
   letter-spacing: -0.012em;
 }
 
+/* Prevent iOS Safari / WeChat auto-zoom on form focus while preserving desktop typography */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* macOS Refined Thin Scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Prevent CSS Grid 1fr tracks from expanding past 100vw due to truncate / select / scroll children */
+.grid > * {
+  min-width: 0;
 }
-::-webkit-scrollbar-track {
-  background: transparent;
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
-::-webkit-scrollbar-thumb {
-  background: rgba(29, 29, 31, 0.14);
-  border-radius: 999px;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(29, 29, 31, 0.28);
+
+/* macOS Refined Thin Scrollbars (Desktop) */
+@media (min-width: 768px) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(29, 29, 31, 0.14);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(29, 29, 31, 0.28);
+  }
 }
 
 @layer components {
   .apple-card {
+    min-width: 0;
+    max-width: 100%;
     background: rgba(255, 255, 255, 0.92);
     backdrop-filter: saturate(160%) blur(18px);
     -webkit-backdrop-filter: saturate(160%) blur(18px);
-    border-radius: 24px;
+    border-radius: 22px;
     border: 1px solid rgba(0, 0, 0, 0.058);
     box-shadow:
       0 1px 2px rgba(0, 0, 0, 0.02),
@@ -67,8 +97,14 @@ body {
       border-color 0.25s ease;
   }
 
+  @media (min-width: 640px) {
+    .apple-card {
+      border-radius: 24px;
+    }
+  }
+
   .apple-card-hover {
-    @apply hover:-translate-y-[2px];
+    @apply sm:hover:-translate-y-[2px];
   }
   .apple-card-hover:hover {
     border-color: rgba(0, 113, 227, 0.22);
@@ -83,7 +119,7 @@ body {
       linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(250, 250, 252, 0.9) 100%);
     backdrop-filter: saturate(180%) blur(24px);
     -webkit-backdrop-filter: saturate(180%) blur(24px);
-    border-radius: 28px;
+    border-radius: 24px;
     border: 1px solid rgba(0, 0, 0, 0.06);
     box-shadow:
       0 2px 4px rgba(0, 0, 0, 0.02),
@@ -91,20 +127,31 @@ body {
       inset 0 1px 0 #ffffff;
   }
 
+  @media (min-width: 640px) {
+    .apple-hero-surface {
+      border-radius: 28px;
+    }
+  }
+
   .apple-glass {
-    background: rgba(255, 255, 255, 0.76);
+    background: rgba(255, 255, 255, 0.78);
     backdrop-filter: saturate(190%) blur(24px);
     -webkit-backdrop-filter: saturate(190%) blur(24px);
   }
 
   .apple-segmented {
-    @apply inline-flex items-center p-1 rounded-[13px] gap-0.5;
+    @apply inline-flex items-center p-1 rounded-[13px] gap-0.5 max-w-full overflow-x-auto;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
     background: rgba(232, 232, 237, 0.78);
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
   }
+  .apple-segmented::-webkit-scrollbar {
+    display: none;
+  }
 
   .apple-seg-btn {
-    @apply px-3.5 py-1.5 rounded-[9.5px] text-[13px] font-medium transition-all duration-200 text-[#6E6E73] hover:text-[#1D1D1F] whitespace-nowrap;
+    @apply px-3 sm:px-3.5 py-1.5 rounded-[9.5px] text-[12.5px] sm:text-[13px] font-medium transition-all duration-200 text-[#6E6E73] hover:text-[#1D1D1F] whitespace-nowrap shrink-0;
   }
 
   .apple-seg-btn-active {
@@ -113,7 +160,7 @@ body {
   }
 
   .apple-btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] text-white text-[13px] font-medium transition-all duration-200 disabled:opacity-45 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] text-white text-[13px] font-medium transition-all duration-200 disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap;
     box-shadow:
       0 1px 2px rgba(0, 113, 227, 0.25),
       0 6px 16px -4px rgba(0, 113, 227, 0.32),
@@ -121,23 +168,46 @@ body {
   }
 
   .apple-btn-dark {
-    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#1D1D1F] hover:bg-[#2C2C2E] active:scale-[0.98] text-white text-[13px] font-medium transition-all duration-200 disabled:opacity-45 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#1D1D1F] hover:bg-[#2C2C2E] active:scale-[0.98] text-white text-[13px] font-medium transition-all duration-200 disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap;
     box-shadow:
       0 2px 8px rgba(0, 0, 0, 0.14),
       inset 0 1px 0 rgba(255, 255, 255, 0.14);
   }
 
   .apple-btn-secondary {
-    @apply inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F5F5F7]/90 hover:bg-[#E8E8ED] active:scale-[0.98] text-[#1D1D1F] text-[13px] font-medium transition-all duration-200 border border-black/[0.06] disabled:opacity-45;
+    @apply inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F5F5F7]/90 hover:bg-[#E8E8ED] active:scale-[0.98] text-[#1D1D1F] text-[13px] font-medium transition-all duration-200 border border-black/[0.06] disabled:opacity-45 whitespace-nowrap;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
   }
 
   .apple-input {
-    @apply w-full px-3.5 py-2 rounded-xl bg-[#F5F5F7]/90 border border-black/[0.04] focus:bg-white focus:border-[#0071E3]/45 focus:ring-4 focus:ring-[#0071E3]/10 text-[13px] text-[#1D1D1F] placeholder-[#86868B] transition-all outline-none;
+    @apply w-full px-3.5 py-2 rounded-xl bg-[#F5F5F7]/90 border border-black/[0.04] focus:bg-white focus:border-[#0071E3]/45 focus:ring-4 focus:ring-[#0071E3]/10 text-[13px] text-[#1D1D1F] placeholder-[#86868B] transition-all outline-none min-w-0;
   }
 
   .apple-badge {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium tracking-tight;
+    @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium tracking-tight whitespace-nowrap;
+  }
+}
+
+/* Responsive Gov Contract HTML inside rich preview containers */
+.gov-contract-doc {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.gov-contract-doc code {
+  word-break: break-all;
+}
+@media (max-width: 639px) {
+  .gov-contract-doc {
+    padding: 14px !important;
+    font-size: 13px !important;
+    line-height: 1.7 !important;
+  }
+  .gov-contract-doc h2 {
+    font-size: 18px !important;
+  }
+  .gov-contract-doc > div:last-child {
+    flex-wrap: wrap !important;
+    gap: 12px !important;
   }
 }
 
@@ -167,6 +237,9 @@ body {
   border: 1px solid rgba(0, 0, 0, 0.06);
   padding: 3px !important;
 }
+.leaflet-popup-content {
+  margin: 10px 12px !important;
+}
 .leaflet-popup-tip {
   background: rgba(255, 255, 255, 0.95) !important;
 }
@@ -187,8 +260,13 @@ body {
   background: rgba(255, 255, 255, 0.65) !important;
   backdrop-filter: blur(8px);
   border-radius: 8px 0 0 0;
-  font-size: 10px !important;
+  font-size: 9.5px !important;
   color: #6e6e73 !important;
+}
+@media (max-width: 639px) {
+  .leaflet-control-attribution {
+    display: none !important;
+  }
 }
 
 /* Vue Transitions */
@@ -209,6 +287,16 @@ body {
 .slide-right-leave-to {
   transform: translateX(100%);
   opacity: 0.6;
+}
+
+.slide-up-enter-active,
+.slide-up-leave-active {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+.slide-up-enter-from,
+.slide-up-leave-to {
+  transform: translateY(100%);
+  opacity: 0.5;
 }
 
 .page-enter-active,

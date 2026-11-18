@@ -222,13 +222,13 @@ onMounted(() => {
       </button>
     </div>
 
-    <div class="flex flex-wrap justify-between items-center gap-4">
+    <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3.5 sm:gap-4">
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-[#1D1D1F]">交易管理与监管中枢</h1>
+        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-[#1D1D1F]">交易管理与监管中枢</h1>
         <p class="text-xs text-[#86868B] mt-0.5">保证金监控、合同签章清算、多维交易流水、空间拓扑校验、时空档案与预警中心</p>
       </div>
 
-      <div class="apple-segmented overflow-x-auto">
+      <div class="apple-segmented w-full lg:w-auto">
         <button
           v-for="t in [
             { key: 'audit', label: '保证金与报名' },
@@ -249,13 +249,13 @@ onMounted(() => {
     </div>
 
     <!-- 1. 保证金与报名审核 -->
-    <div v-if="tab === 'audit'" class="grid lg:grid-cols-12 gap-6">
+    <div v-if="tab === 'audit'" class="grid lg:grid-cols-12 gap-5 sm:gap-6">
       <div class="lg:col-span-7 space-y-2.5">
-        <GisMapPanel :listings="listings" :highlight-unpaid-alert="true" height-class="h-[440px]" />
+        <GisMapPanel :listings="listings" :highlight-unpaid-alert="true" height-class="h-[280px] sm:h-[440px]" />
         <div class="text-[11.5px] text-[#86868B] px-1">红色虚线框标注存在临近截止尚未完成保证金缴存的报名宗地</div>
       </div>
 
-      <div class="lg:col-span-5 apple-card p-6 space-y-4">
+      <div class="lg:col-span-5 apple-card p-4.5 sm:p-6 space-y-4">
         <div class="flex justify-between items-center">
           <h3 class="font-semibold text-[15px] text-[#1D1D1F]">报名与保证金台账</h3>
           <span class="text-xs text-[#86868B] tabular-nums">{{ adminEnrollments.length }} 笔</span>
@@ -345,94 +345,96 @@ onMounted(() => {
 
     <!-- 3. 资金清算流水多维度查询与动态报表导出 (第9/35-37/44项) -->
     <div v-if="tab === 'ledger'" class="space-y-5">
-      <div class="apple-card p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div class="flex flex-wrap items-center gap-2.5 flex-1">
-          <input v-model="ledgerFilter.voucher" @keyup.enter="loadLedger" placeholder="查询流水号或项目编号..." class="apple-input w-52 py-1.5" />
-          <select v-model="ledgerFilter.region" @change="loadLedger" class="apple-input w-auto py-1.5">
+      <div class="apple-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 flex-1">
+          <input v-model="ledgerFilter.voucher" @keyup.enter="loadLedger" placeholder="查询流水号或项目编号..." class="apple-input col-span-2 sm:w-52 py-1.5" />
+          <select v-model="ledgerFilter.region" @change="loadLedger" class="apple-input sm:w-auto py-1.5">
             <option value="">全部GIS区域</option>
             <option value="历城区">历城区</option>
             <option value="章丘区">章丘区</option>
             <option value="长清区">长清区</option>
             <option value="莱芜区">莱芜区</option>
           </select>
-          <select v-model="ledgerFilter.category" @change="loadLedger" class="apple-input w-auto py-1.5">
+          <select v-model="ledgerFilter.category" @change="loadLedger" class="apple-input sm:w-auto py-1.5">
             <option value="">全部交易品种</option>
             <option value="农村土地经营权">农村土地经营权</option>
             <option value="林权">林权</option>
             <option value="水面养殖权">水面养殖权</option>
           </select>
-          <input v-model="ledgerFilter.startDate" @change="loadLedger" type="date" class="apple-input w-auto py-1.5 tabular-nums" />
+          <input v-model="ledgerFilter.startDate" @change="loadLedger" type="date" class="apple-input sm:w-auto py-1.5 tabular-nums" />
           <button @click="loadLedger" class="apple-btn-primary py-1.5">查询流水</button>
         </div>
-        <div class="flex gap-2">
+        <div class="grid grid-cols-2 sm:flex gap-2">
           <a :href="`/api/reports/ledger.csv?region=${encodeURIComponent(ledgerFilter.region)}`" target="_blank" class="apple-btn-secondary py-1.5 text-xs">
             <Download class="w-3.5 h-3.5" />
             <span>导出保证金台账</span>
           </a>
           <a :href="`/api/reports/contracts.csv?region=${encodeURIComponent(ledgerFilter.region)}`" target="_blank" class="apple-btn-dark py-1.5 text-xs">
             <Download class="w-3.5 h-3.5" />
-            <span>导出合同结算明细</span>
+            <span>导出结算明细</span>
           </a>
         </div>
       </div>
 
       <div class="apple-card overflow-hidden">
-        <table class="w-full text-left text-xs">
-          <thead class="bg-[#F5F5F7] text-[#86868B] font-medium border-b border-black/[0.05]">
-            <tr>
-              <th class="px-5 py-3">流水/凭证号</th>
-              <th class="px-5 py-3">类型</th>
-              <th class="px-5 py-3">关联项目与GIS区域</th>
-              <th class="px-5 py-3">缴款/结算主体</th>
-              <th class="px-5 py-3">金额</th>
-              <th class="px-5 py-3">状态</th>
-              <th class="px-5 py-3">时间</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-black/[0.05] tabular-nums">
-            <tr v-for="tx in ledgerData.transactions" :key="tx.id + tx.flow_type" class="hover:bg-[#F5F5F7]/60">
-              <td class="px-5 py-3.5 font-mono text-[#1D1D1F]">{{ tx.serial_no }}</td>
-              <td class="px-5 py-3.5">{{ tx.flow_type }}</td>
-              <td class="px-5 py-3.5">
-                <div class="font-medium text-[#1D1D1F]">{{ tx.project_title }}</div>
-                <div class="text-[11px] text-[#86868B]">{{ tx.region_name }} · {{ tx.category }}</div>
-              </td>
-              <td class="px-5 py-3.5">{{ tx.payer_name }}</td>
-              <td class="px-5 py-3.5 font-semibold text-[#1D1D1F]">¥{{ Number(tx.amount).toLocaleString() }}</td>
-              <td class="px-5 py-3.5">{{ tx.status }}</td>
-              <td class="px-5 py-3.5 text-[#86868B]">{{ tx.tx_time?.slice(0, 16).replace('T', ' ') }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[680px] text-left text-xs">
+            <thead class="bg-[#F5F5F7] text-[#86868B] font-medium border-b border-black/[0.05] whitespace-nowrap">
+              <tr>
+                <th class="px-4 sm:px-5 py-3">流水/凭证号</th>
+                <th class="px-4 sm:px-5 py-3">类型</th>
+                <th class="px-4 sm:px-5 py-3">关联项目与GIS区域</th>
+                <th class="px-4 sm:px-5 py-3">缴款/结算主体</th>
+                <th class="px-4 sm:px-5 py-3">金额</th>
+                <th class="px-4 sm:px-5 py-3">状态</th>
+                <th class="px-4 sm:px-5 py-3">时间</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-black/[0.05] tabular-nums">
+              <tr v-for="tx in ledgerData.transactions" :key="tx.id + tx.flow_type" class="hover:bg-[#F5F5F7]/60">
+                <td class="px-4 sm:px-5 py-3.5 font-mono text-[#1D1D1F] whitespace-nowrap">{{ tx.serial_no }}</td>
+                <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">{{ tx.flow_type }}</td>
+                <td class="px-4 sm:px-5 py-3.5 min-w-[180px]">
+                  <div class="font-medium text-[#1D1D1F]">{{ tx.project_title }}</div>
+                  <div class="text-[11px] text-[#86868B]">{{ tx.region_name }} · {{ tx.category }}</div>
+                </td>
+                <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">{{ tx.payer_name }}</td>
+                <td class="px-4 sm:px-5 py-3.5 font-semibold text-[#1D1D1F] whitespace-nowrap">¥{{ Number(tx.amount).toLocaleString() }}</td>
+                <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">{{ tx.status }}</td>
+                <td class="px-4 sm:px-5 py-3.5 text-[#86868B] whitespace-nowrap">{{ tx.tx_time?.slice(0, 16).replace('T', ' ') }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
     <!-- 4. 空间拓扑重叠校验 -->
-    <div v-if="tab === 'gis'" class="space-y-6">
-      <GisMapPanel :parcels="parcels" :enable-draw="true" height-class="h-[360px]" @polygon-drawn="onPolygonDrawn" />
+    <div v-if="tab === 'gis'" class="space-y-5 sm:space-y-6">
+      <GisMapPanel :parcels="parcels" :enable-draw="true" height-class="h-[290px] sm:h-[360px]" @polygon-drawn="onPolygonDrawn" />
 
-      <div class="grid lg:grid-cols-2 gap-6">
-        <div class="apple-card p-6 space-y-4 text-xs">
-          <div class="flex justify-between items-center">
+      <div class="grid lg:grid-cols-2 gap-5 sm:gap-6">
+        <div class="apple-card p-4.5 sm:p-6 space-y-4 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-2">
             <h3 class="font-semibold text-[15px] text-[#1D1D1F]">宗地边界坐标核验与入库</h3>
             <button @click="loadNonConflictPreset" class="text-[#0071E3] font-medium hover:underline">载入无重叠示例坐标</button>
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid sm:grid-cols-2 gap-2.5 sm:gap-3">
             <input v-model="gisForm.title" placeholder="宗地名称" class="apple-input" />
             <input v-model="gisForm.villageName" placeholder="所属行政村" class="apple-input" />
           </div>
           <textarea
             v-model="gisForm.geojsonText"
-            rows="7"
-            class="w-full font-mono text-[11.5px] p-4 rounded-2xl bg-[#1D1D1F] text-[#30D158] outline-none"
+            rows="6"
+            class="w-full font-mono text-[11.5px] p-3.5 sm:p-4 rounded-2xl bg-[#1D1D1F] text-[#30D158] outline-none"
           ></textarea>
-          <div class="flex gap-2.5">
-            <button @click="runGisConflictCheck" class="apple-btn-secondary">空间重叠校核</button>
-            <button @click="saveNewParcel" class="apple-btn-primary">核验通过并建档</button>
+          <div class="flex flex-wrap gap-2.5">
+            <button @click="runGisConflictCheck" class="apple-btn-secondary flex-1 sm:flex-none">空间重叠校核</button>
+            <button @click="saveNewParcel" class="apple-btn-primary flex-1 sm:flex-none">核验通过并建档</button>
           </div>
         </div>
 
-        <div v-if="gisCheckResult" class="apple-card p-6 space-y-5 text-xs">
+        <div v-if="gisCheckResult" class="apple-card p-4.5 sm:p-6 space-y-5 text-xs">
           <div
             :class="gisCheckResult.hasConflict ? 'bg-[#FEECEC] text-[#D92D20]' : 'bg-[#EAF7EE] text-[#1D8348]'"
             class="p-4 rounded-2xl font-medium flex items-start gap-2.5"
@@ -441,7 +443,7 @@ onMounted(() => {
             <Check v-else class="w-4 h-4 shrink-0 mt-0.5" />
             <span>{{ gisCheckResult.message }}</span>
           </div>
-          <div class="grid grid-cols-2 gap-5 items-center">
+          <div class="grid sm:grid-cols-2 gap-4 sm:gap-5 items-center">
             <div v-html="gisCheckResult.boundarySvg" class="rounded-2xl border border-black/[0.06] overflow-hidden"></div>
             <div class="space-y-3 tabular-nums">
               <div>
@@ -550,7 +552,7 @@ onMounted(() => {
             <option v-for="p in parcels" :key="p.id" :value="p.id">{{ p.region_name }} · {{ p.title }}（{{ p.area_mu }}亩）</option>
           </select>
           <input v-model="pubForm.title" placeholder="挂牌标题（留空按宗地自动生成）" class="apple-input" />
-          <div class="grid grid-cols-3 gap-2.5">
+          <div class="grid sm:grid-cols-3 gap-2.5">
             <select v-model="pubForm.tradeMode" class="apple-input">
               <option value="auction">公开竞价</option>
               <option value="agreement">协议流转</option>

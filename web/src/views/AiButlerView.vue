@@ -151,9 +151,9 @@ onMounted(() => initData());
       <p class="text-xs text-[#86868B] mt-0.5">覆盖 12 类法定产权交易场景要件核对、容缺识别、空间坐标自动回填与电子签章</p>
     </div>
 
-    <div class="grid lg:grid-cols-12 gap-6 items-start">
+    <div class="grid lg:grid-cols-12 gap-5 sm:gap-6 items-start">
       <!-- Left: 12-Scenario Checklist & Substantive Review -->
-      <div class="lg:col-span-5 apple-card p-6 space-y-5 text-xs">
+      <div class="lg:col-span-5 apple-card p-4.5 sm:p-6 space-y-5 text-xs">
         <div>
           <label class="text-[#86868B] font-medium block mb-1.5">选择业务场景</label>
           <select v-model="selectedCode" @change="onScenarioChange" class="apple-input font-medium text-[13.5px]">
@@ -206,14 +206,14 @@ onMounted(() => initData());
             placeholder="填写项目用途说明、表决情况或粘贴合同摘要..."
             class="apple-input resize-none"
           ></textarea>
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <label class="apple-btn-secondary py-1.5 text-xs cursor-pointer">
               <Upload class="w-3.5 h-3.5" />
               <span>上传证照扫描件</span>
               <input type="file" accept="image/*" @change="onImagePicked" class="hidden" />
             </label>
-            <span v-if="uploadedImageName" class="text-[11px] text-[#1D8348] truncate max-w-[160px]">{{ uploadedImageName }}</span>
-            <button @click="runSubstantiveReview" :disabled="deepLoading" class="apple-btn-dark py-1.5 text-xs">
+            <span v-if="uploadedImageName" class="text-[11px] text-[#1D8348] truncate max-w-[140px]">{{ uploadedImageName }}</span>
+            <button @click="runSubstantiveReview" :disabled="deepLoading" class="apple-btn-dark py-1.5 text-xs ml-auto">
               <Sparkles class="w-3.5 h-3.5 text-[#64D2FF]" />
               <span>{{ deepLoading ? '正在复核...' : '智能合规复核' }}</span>
             </button>
@@ -231,7 +231,7 @@ onMounted(() => initData());
       </div>
 
       <!-- Right: Pages-style Contract Studio -->
-      <div class="lg:col-span-7 apple-card p-6 space-y-5 text-xs">
+      <div class="lg:col-span-7 apple-card p-4.5 sm:p-6 space-y-5 text-xs">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div>
             <h3 class="font-semibold text-[15px] text-[#1D1D1F]">标准合同自动填充与签章工作台</h3>
@@ -270,9 +270,9 @@ onMounted(() => initData());
               <option v-for="ss in sealSystems" :key="ss.code" :value="ss.code">{{ ss.name }}</option>
             </select>
           </div>
-          <div class="sm:col-span-3 pt-2 border-t border-black/[0.06] flex gap-2">
+          <div class="sm:col-span-3 pt-2 border-t border-black/[0.06] flex flex-col sm:flex-row gap-2">
             <input v-model="tplForm.customDemand" placeholder="输入双方补充交易约定，自动拟定合同专款..." class="apple-input bg-white py-1.5 flex-1" />
-            <button @click="generateAndInjectCustomClauses" :disabled="draftingClauses" class="apple-btn-dark py-1.5 shrink-0">
+            <button @click="generateAndInjectCustomClauses" :disabled="draftingClauses" class="apple-btn-dark py-2 sm:py-1.5 shrink-0">
               <Sparkles class="w-3.5 h-3.5 text-[#64D2FF]" />
               <span>{{ draftingClauses ? '拟定中...' : '拟定补充条款' }}</span>
             </button>

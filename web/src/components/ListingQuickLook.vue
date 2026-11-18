@@ -70,7 +70,7 @@ const stepIndex = computed(() => {
 <template>
   <Transition name="slide-right">
     <div v-if="listing" class="no-print fixed inset-0 z-[1050] bg-black/25 backdrop-blur-xs flex justify-end" @click.self="emit('close')">
-      <div class="bg-white/95 backdrop-blur-2xl w-full max-w-[440px] h-full shadow-[-16px_0_48px_rgba(0,0,0,0.12)] border-l border-black/[0.06] flex flex-col">
+      <div class="bg-white/95 backdrop-blur-2xl w-full max-w-[440px] h-[100dvh] shadow-[-16px_0_48px_rgba(0,0,0,0.12)] border-l border-black/[0.06] flex flex-col">
         <!-- Header -->
         <div class="px-6 py-4 border-b border-black/[0.06] flex justify-between items-center">
           <div>
@@ -168,7 +168,7 @@ const stepIndex = computed(() => {
         </div>
 
         <!-- Bottom Action Bar -->
-        <div class="p-4 border-t border-black/[0.06] bg-white/90 flex gap-2.5">
+        <div style="padding-bottom: max(1rem, env(safe-area-inset-bottom));" class="p-4 border-t border-black/[0.06] bg-white/90 flex gap-2.5">
           <button @click="emit('open3d', listing)" class="apple-btn-secondary flex-1">
             <Box class="w-4 h-4" />
             <span>三维宗地模型</span>

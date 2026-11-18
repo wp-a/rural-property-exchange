@@ -171,6 +171,21 @@ function onMove(e: MouseEvent) {
 function onUp() {
   dragging = false;
 }
+function onTouchStart(e: TouchEvent) {
+  if (!e.touches.length) return;
+  dragging = true;
+  autoRotate.value = false;
+  lastX = e.touches[0].clientX;
+  lastY = e.touches[0].clientY;
+}
+function onTouchMove(e: TouchEvent) {
+  if (!dragging || !e.touches.length) return;
+  yaw.value += (e.touches[0].clientX - lastX) * 0.012;
+  pitch.value = Math.min(1.2, Math.max(0.22, pitch.value + (e.touches[0].clientY - lastY) * 0.009));
+  lastX = e.touches[0].clientX;
+  lastY = e.touches[0].clientY;
+  draw3D();
+}
 
 onMounted(() => {
   draw3D();
@@ -188,24 +203,24 @@ onBeforeUnmount(() => cancelAnimationFrame(rafId));
 
 <template>
   <Transition name="fade">
-    <div v-if="parcel" class="fixed inset-0 z-[1000] bg-black/45 backdrop-blur-md flex items-center justify-center p-4" @click.self="emit('close')">
-      <div class="bg-white rounded-[28px] max-w-3xl w-full overflow-hidden shadow-[0_28px_72px_rgba(0,0,0,0.24)] border border-black/[0.06]">
-        <div class="px-6 py-4 border-b border-black/[0.06] flex justify-between items-center">
-          <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-full bg-[#F5F5F7] flex items-center justify-center text-[#1D1D1F]">
+    <div v-if="parcel" class="fixed inset-0 z-[1000] bg-black/45 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto" @click.self="emit('close')">
+      <div class="bg-white rounded-[24px] sm:rounded-[28px] max-w-3xl w-full my-auto overflow-hidden shadow-[0_28px_72px_rgba(0,0,0,0.24)] border border-black/[0.06]">
+        <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-black/[0.06] flex justify-between items-center gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-full bg-[#F5F5F7] flex items-center justify-center text-[#1D1D1F] shrink-0">
               <Box class="w-4 h-4" />
             </div>
-            <div>
-              <div class="text-[11px] text-[#86868B] font-medium">三维宗地空间模型 · 拖拽旋转</div>
-              <div class="font-semibold text-[15px] text-[#1D1D1F]">{{ parcel.title }}</div>
+            <div class="min-w-0">
+              <div class="text-[11px] text-[#86868B] font-medium">三维宗地空间模型 · 触控旋转</div>
+              <div class="font-semibold text-[14px] sm:text-[15px] text-[#1D1D1F] truncate">{{ parcel.title }}</div>
             </div>
           </div>
-          <button @click="emit('close')" class="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] flex items-center justify-center text-[#6E6E73] transition">
+          <button @click="emit('close')" class="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] flex items-center justify-center text-[#6E6E73] shrink-0 transition">
             <X class="w-4 h-4" />
           </button>
         </div>
 
-        <div class="p-6 grid md:grid-cols-3 gap-5">
+        <div class="p-4 sm:p-6 grid md:grid-cols-3 gap-4 sm:gap-5">
           <div class="md:col-span-2 relative">
             <canvas
               ref="canvasEl"
@@ -213,7 +228,10 @@ onBeforeUnmount(() => cancelAnimationFrame(rafId));
               @mousemove="onMove"
               @mouseup="onUp"
               @mouseleave="onUp"
-              class="w-full aspect-[54/34] rounded-[20px] cursor-grab active:cursor-grabbing shadow-inner"
+              @touchstart.passive="onTouchStart"
+              @touchmove.prevent="onTouchMove"
+              @touchend="onUp"
+              class="w-full aspect-[54/34] rounded-[18px] sm:rounded-[20px] cursor-grab active:cursor-grabbing shadow-inner touch-none"
             ></canvas>
             <button
               @click="autoRotate = !autoRotate"
