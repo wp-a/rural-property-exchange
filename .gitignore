@@ -7,3 +7,17 @@ server/data/*.local.json
 .env
 .env.local
 .DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.env.production
+.env.*.local
+*.pem
+*.key
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+dist/
