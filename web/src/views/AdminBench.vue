@@ -255,7 +255,7 @@ onMounted(() => {
         <div class="text-[11.5px] text-[#86868B] px-1">红色虚线框标注存在临近截止尚未完成保证金缴存的报名宗地</div>
       </div>
 
-      <div class="lg:col-span-5 apple-card p-4.5 sm:p-6 space-y-4">
+      <div class="lg:col-span-5 apple-card p-5 sm:p-6 space-y-4">
         <div class="flex justify-between items-center">
           <h3 class="font-semibold text-[15px] text-[#1D1D1F]">报名与保证金台账</h3>
           <span class="text-xs text-[#86868B] tabular-nums">{{ adminEnrollments.length }} 笔</span>
@@ -414,7 +414,7 @@ onMounted(() => {
       <GisMapPanel :parcels="parcels" :enable-draw="true" height-class="h-[290px] sm:h-[360px]" @polygon-drawn="onPolygonDrawn" />
 
       <div class="grid lg:grid-cols-2 gap-5 sm:gap-6">
-        <div class="apple-card p-4.5 sm:p-6 space-y-4 text-xs">
+        <div class="apple-card p-5 sm:p-6 space-y-4 text-xs">
           <div class="flex flex-wrap justify-between items-center gap-2">
             <h3 class="font-semibold text-[15px] text-[#1D1D1F]">宗地边界坐标核验与入库</h3>
             <button @click="loadNonConflictPreset" class="text-[#0071E3] font-medium hover:underline">载入无重叠示例坐标</button>
@@ -434,7 +434,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <div v-if="gisCheckResult" class="apple-card p-4.5 sm:p-6 space-y-5 text-xs">
+        <div v-if="gisCheckResult" class="apple-card p-5 sm:p-6 space-y-5 text-xs">
           <div
             :class="gisCheckResult.hasConflict ? 'bg-[#FEECEC] text-[#D92D20]' : 'bg-[#EAF7EE] text-[#1D8348]'"
             class="p-4 rounded-2xl font-medium flex items-start gap-2.5"

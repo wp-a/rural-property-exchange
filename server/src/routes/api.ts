@@ -91,8 +91,21 @@ export function createApiRouter(db: DatabaseSync, broadcast: WsBroadcaster): Rou
     res.json({ ok: true });
   });
 
+  function refreshExpiredDemoBiddingTimers() {
+    const nowMs = Date.now();
+    const activeBiddings = db.prepare("SELECT id, auction_end_time FROM listings WHERE status = 'bidding'").all() as any[];
+    for (const row of activeBiddings) {
+      const endMs = new Date(row.auction_end_time).getTime();
+      if (!Number.isFinite(endMs) || endMs <= nowMs) {
+        const nextOffsetMs = row.id === 'L-2026-102' ? 148_000 : 2.5 * 3600_000;
+        db.prepare('UPDATE listings SET auction_end_time = ? WHERE id = ?').run(new Date(nowMs + nextOffsetMs).toISOString(), row.id);
+      }
+    }
+  }
+
   // ==================== 1. 门户、公众工作台与检索统计大屏 (第1/7/8/10-18/43/44项) ====================
   router.get('/portal/overview', (req: Request, res: Response) => {
+    refreshExpiredDemoBiddingTimers();
     const keyword = String(req.query.keyword || '').trim();
     const category = String(req.query.category || '').trim();
     const region = String(req.query.region || '').trim();
@@ -397,6 +410,7 @@ export function createApiRouter(db: DatabaseSync, broadcast: WsBroadcaster): Rou
   });
 
   router.get('/listings/:id/detail', (req: Request, res: Response) => {
+    refreshExpiredDemoBiddingTimers();
     const listing = db
       .prepare(
         `SELECT l.*, p.cert_no, p.village_name, p.land_use, p.elevation_m, p.assessed_value, p.geojson, p.center_lng, p.center_lat

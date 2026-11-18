@@ -128,7 +128,7 @@ onMounted(() => fetchOverview());
 <template>
   <div class="space-y-5 sm:space-y-7">
     <!-- Architectural Editorial Hero Stage -->
-    <section class="apple-hero-surface relative overflow-hidden p-4.5 sm:p-6 md:p-8">
+    <section class="apple-hero-surface relative overflow-hidden p-5 sm:p-6 md:p-8">
       <!-- Subtle Topographic Contour Linework Watermark -->
       <svg
         class="pointer-events-none absolute -right-12 -top-10 w-[340px] sm:w-[520px] h-[220px] sm:h-[320px] text-[#1D1D1F]/[0.035]"

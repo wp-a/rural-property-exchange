@@ -153,7 +153,7 @@ onMounted(() => initData());
 
     <div class="grid lg:grid-cols-12 gap-5 sm:gap-6 items-start">
       <!-- Left: 12-Scenario Checklist & Substantive Review -->
-      <div class="lg:col-span-5 apple-card p-4.5 sm:p-6 space-y-5 text-xs">
+      <div class="lg:col-span-5 apple-card p-5 sm:p-6 space-y-5 text-xs">
         <div>
           <label class="text-[#86868B] font-medium block mb-1.5">选择业务场景</label>
           <select v-model="selectedCode" @change="onScenarioChange" class="apple-input font-medium text-[13.5px]">
@@ -231,7 +231,7 @@ onMounted(() => initData());
       </div>
 
       <!-- Right: Pages-style Contract Studio -->
-      <div class="lg:col-span-7 apple-card p-4.5 sm:p-6 space-y-5 text-xs">
+      <div class="lg:col-span-7 apple-card p-5 sm:p-6 space-y-5 text-xs">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div>
             <h3 class="font-semibold text-[15px] text-[#1D1D1F]">标准合同自动填充与签章工作台</h3>

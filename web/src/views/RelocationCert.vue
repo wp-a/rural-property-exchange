@@ -224,7 +224,7 @@ onMounted(() => loadCases());
 
       <!-- Right: 3-Tier Workflow Timeline & Dispute Center -->
       <div class="lg:col-span-8 space-y-4 sm:space-y-5">
-        <div v-for="c in cases" :key="c.id" class="apple-card p-4.5 sm:p-6 space-y-4">
+        <div v-for="c in cases" :key="c.id" class="apple-card p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap justify-between items-start gap-3">
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">

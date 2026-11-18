@@ -69,7 +69,7 @@ const stepIndex = computed(() => {
 
 <template>
   <Transition name="slide-right">
-    <div v-if="listing" class="no-print fixed inset-0 z-[1050] bg-black/25 backdrop-blur-xs flex justify-end" @click.self="emit('close')">
+    <div v-if="listing" class="no-print fixed inset-0 z-[1050] bg-black/25 backdrop-blur-sm flex justify-end" @click.self="emit('close')">
       <div class="bg-white/95 backdrop-blur-2xl w-full max-w-[440px] h-[100dvh] shadow-[-16px_0_48px_rgba(0,0,0,0.12)] border-l border-black/[0.06] flex flex-col">
         <!-- Header -->
         <div class="px-6 py-4 border-b border-black/[0.06] flex justify-between items-center">

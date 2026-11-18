@@ -229,7 +229,7 @@ onBeforeUnmount(() => {
           >
             <Search class="w-3.5 h-3.5" />
             <span>全局检索</span>
-            <kbd class="text-[10px] font-sans text-[#86868B] bg-white/90 px-1.5 py-0.2 rounded-md border border-black/[0.06] shadow-2xs">⌘K</kbd>
+            <kbd class="text-[10px] font-sans text-[#86868B] bg-white/90 px-1.5 py-0.5 rounded-md border border-black/[0.06] shadow-sm">⌘K</kbd>
           </button>
 
           <!-- Role Selector (Desktop & Tablet; Mobile also accessible in sheet) -->
@@ -284,7 +284,7 @@ onBeforeUnmount(() => {
     <Transition name="fade">
       <div
         v-if="showNotifDrawer"
-        class="no-print fixed inset-x-3 sm:left-auto sm:right-5 top-15 sm:top-16 z-[1100] sm:w-96 bg-white/96 backdrop-blur-2xl rounded-[24px] shadow-[0_24px_56px_rgba(0,0,0,0.16)] border border-black/[0.06] p-4 space-y-3"
+        class="no-print fixed inset-x-3 sm:left-auto sm:right-5 top-14 sm:top-16 z-[1100] sm:w-96 bg-white/96 backdrop-blur-2xl rounded-[24px] shadow-[0_24px_56px_rgba(0,0,0,0.16)] border border-black/[0.06] p-4 space-y-3"
       >
         <div class="flex justify-between items-center px-1">
           <span class="font-semibold text-[13px] text-[#1D1D1F]">站内与政务邮件回执</span>
@@ -398,7 +398,7 @@ onBeforeUnmount(() => {
         v-for="item in mobilePrimaryTabs"
         :key="item.path"
         @click="goMobileNav(item.path)"
-        :class="isRouteActive(item.path) ? 'bg-[#1D1D1F] text-white font-medium shadow-xs' : 'text-[#6E6E73] active:bg-black/[0.05]'"
+        :class="isRouteActive(item.path) ? 'bg-[#1D1D1F] text-white font-medium shadow-sm' : 'text-[#6E6E73] active:bg-black/[0.05]'"
         class="py-1.5 rounded-[16px] flex flex-col items-center justify-center gap-0.5 transition"
       >
         <component :is="item.icon" class="w-4 h-4" />
@@ -407,7 +407,7 @@ onBeforeUnmount(() => {
 
       <button
         @click="showMobileSheet = !showMobileSheet"
-        :class="showMobileSheet || isSecondaryRouteActive ? 'bg-[#0071E3] text-white font-medium shadow-xs' : 'text-[#6E6E73] active:bg-black/[0.05]'"
+        :class="showMobileSheet || isSecondaryRouteActive ? 'bg-[#0071E3] text-white font-medium shadow-sm' : 'text-[#6E6E73] active:bg-black/[0.05]'"
         class="py-1.5 rounded-[16px] flex flex-col items-center justify-center gap-0.5 transition"
       >
         <LayoutGrid class="w-4 h-4" />
@@ -419,7 +419,7 @@ onBeforeUnmount(() => {
     <Transition name="fade">
       <div
         v-if="showMobileSheet"
-        class="no-print md:hidden fixed inset-0 z-[1120] bg-black/35 backdrop-blur-xs flex items-end"
+        class="no-print md:hidden fixed inset-0 z-[1120] bg-black/35 backdrop-blur-sm flex items-end"
         @click.self="showMobileSheet = false"
       >
         <div

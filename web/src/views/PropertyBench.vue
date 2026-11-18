@@ -139,7 +139,7 @@ onMounted(() => loadAll());
     <div v-if="activeTab === 'parcels'" class="space-y-5 sm:space-y-6">
       <GisMapPanel :parcels="parcels" height-class="h-[260px] sm:h-[340px]" @open3d="(p) => (active3d = p)" />
       <div class="grid md:grid-cols-2 gap-4 sm:gap-5">
-        <div v-for="p in parcels" :key="p.id" class="apple-card apple-card-hover p-4.5 sm:p-6 space-y-4">
+        <div v-for="p in parcels" :key="p.id" class="apple-card apple-card-hover p-5 sm:p-6 space-y-4">
           <div class="flex justify-between items-start gap-3">
             <div>
               <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#F5F5F7] text-[#6E6E73] font-medium">{{ p.category }}</span>
@@ -212,7 +212,7 @@ onMounted(() => loadAll());
         </div>
       </div>
 
-      <div class="apple-card p-4.5 sm:p-6 space-y-4">
+      <div class="apple-card p-5 sm:p-6 space-y-4">
         <h3 class="font-semibold text-[16px] text-[#1D1D1F]">交易鉴证书与合同签署状态</h3>
         <div
           v-for="c in certificates"

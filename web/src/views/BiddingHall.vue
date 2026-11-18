@@ -203,7 +203,7 @@ onBeforeUnmount(() => {
 
     <!-- Editorial Valuation Note -->
     <Transition name="fade">
-      <div v-if="aiAdvice" class="apple-card p-4.5 sm:p-6 border-l-4 border-l-[#0071E3] space-y-2">
+      <div v-if="aiAdvice" class="apple-card p-5 sm:p-6 border-l-4 border-l-[#0071E3] space-y-2">
         <div class="flex justify-between items-center text-xs text-[#86868B]">
           <span class="font-semibold text-[#1D1D1F]">标的收益精算与阶梯出价参考</span>
           <span class="tabular-nums">{{ aiAdvice.latencyMs }}ms</span>
@@ -215,24 +215,51 @@ onBeforeUnmount(() => {
     <div v-if="detail" class="grid lg:grid-cols-12 gap-5 sm:gap-6">
       <!-- Main Trading Desk -->
       <div class="lg:col-span-8 space-y-5 sm:space-y-6">
-        <div class="apple-card p-4.5 sm:p-7 space-y-5 sm:space-y-6">
-          <div class="flex flex-col sm:flex-row justify-between items-start gap-3.5 sm:gap-4">
+        <div class="apple-card p-5 sm:p-7 space-y-5 sm:space-y-6">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3.5 sm:gap-5">
             <div class="space-y-1.5 min-w-0">
               <div class="flex flex-wrap items-center gap-1.5 text-xs text-[#86868B] font-mono">
                 <span>{{ detail.code }}</span>
                 <span>·</span>
                 <span>{{ detail.cert_no }}</span>
               </div>
-              <h1 class="text-[19px] sm:text-xl md:text-[25px] font-semibold text-[#1D1D1F] tracking-tight leading-snug">{{ detail.title }}</h1>
+              <h1 class="text-[19px] sm:text-xl md:text-[24px] font-semibold text-[#1D1D1F] tracking-tight leading-snug">{{ detail.title }}</h1>
             </div>
+
+            <!-- Harmonious Cupertino Frosted Countdown & Status Capsule -->
             <div
-              class="w-full sm:w-auto bg-[#141417] text-white px-4 py-2.5 sm:py-3 rounded-2xl flex sm:block items-center justify-between text-right shrink-0 shadow-[0_8px_24px_rgba(0,0,0,0.16)] border border-white/10"
+              v-if="detail.status === 'bidding'"
+              class="w-full sm:w-auto bg-[#F5F5F7]/95 border border-black/[0.05] px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0"
             >
-              <div class="text-[10.5px] text-white/65 flex items-center sm:justify-end gap-1.5">
-                <Clock class="w-3 h-3 text-[#64D2FF]" />
-                <span>剩余时间（末3分钟顺延）</span>
+              <div class="text-[11px] text-[#6E6E73] font-medium inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#FF3B30] live-dot-red shrink-0"></span>
+                <span>距本轮截止 · 末3分钟顺延</span>
               </div>
-              <div class="text-lg sm:text-xl font-semibold tabular-nums tracking-tight sm:mt-0.5">{{ remainText }}</div>
+              <div class="text-[20px] sm:text-[22px] font-semibold text-[#1D1D1F] tabular-nums tracking-tight leading-none sm:mt-1.5">
+                {{ remainText }}
+              </div>
+            </div>
+
+            <div
+              v-else-if="detail.status === 'deal_closed'"
+              class="w-full sm:w-auto bg-[#EAF7EE]/85 border border-[#30D158]/20 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0"
+            >
+              <div class="text-[11px] text-[#1D8348] font-medium inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#30D158] shrink-0"></span>
+                <span>竞价状态</span>
+              </div>
+              <div class="text-[15px] font-semibold text-[#1D8348] sm:mt-1">已成交结案</div>
+            </div>
+
+            <div
+              v-else
+              class="w-full sm:w-auto bg-[#0071E3]/[0.06] border border-[#0071E3]/15 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0"
+            >
+              <div class="text-[11px] text-[#0071E3] font-medium inline-flex items-center gap-1.5">
+                <Clock class="w-3.5 h-3.5 shrink-0" />
+                <span>当前阶段</span>
+              </div>
+              <div class="text-[15px] font-semibold text-[#0071E3] sm:mt-1">挂牌报名征集中</div>
             </div>
           </div>
 
