@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Search,
@@ -33,6 +33,7 @@ const quickLookListing = ref<any | null>(null);
 const focusCoords = ref<[number, number] | null>(null);
 const selectedCardId = ref<string>('');
 const overviewStatus = ref<'loading' | 'ready' | 'error'>('loading');
+const visibleListings = computed(() => overviewStatus.value === 'error' ? [] : listings.value);
 let overviewRequest = 0;
 
 const categories = [
@@ -353,7 +354,7 @@ onMounted(() => fetchOverview());
     <div class="grid lg:grid-cols-12 gap-5 sm:gap-6 items-start">
       <div class="lg:col-span-7 lg:sticky lg:top-20 space-y-2">
         <GisMapPanel
-          :listings="listings"
+          :listings="visibleListings"
           :service-centers="serviceCenters"
           :highlight-unpaid-alert="true"
           :focus-coords="focusCoords"
@@ -389,7 +390,7 @@ onMounted(() => fetchOverview());
         </div>
 
         <div
-          v-for="item in overviewStatus === 'error' ? [] : listings"
+          v-for="item in visibleListings"
           :key="item.id"
           @click="locateOnMap(item)"
           :class="selectedCardId === item.id ? 'ring-2 ring-[#0071E3] border-transparent' : ''"
