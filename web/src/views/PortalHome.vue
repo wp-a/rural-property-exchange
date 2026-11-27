@@ -32,6 +32,8 @@ const activeArticle = ref<any | null>(null);
 const quickLookListing = ref<any | null>(null);
 const focusCoords = ref<[number, number] | null>(null);
 const selectedCardId = ref<string>('');
+const overviewStatus = ref<'loading' | 'ready' | 'error'>('loading');
+let overviewRequest = 0;
 
 const categories = [
   { value: '', label: '全部品种' },
@@ -56,8 +58,10 @@ const showAdvanced = ref(false);
 const policyKeyword = ref('');
 
 async function fetchOverview() {
+  const request = ++overviewRequest;
+  overviewStatus.value = 'loading';
   const q = new URLSearchParams();
-  if (filters.keyword) q.set('keyword', filters.keyword);
+  if (filters.keyword.trim()) q.set('keyword', filters.keyword.trim());
   if (filters.category) q.set('category', filters.category);
   if (filters.region) q.set('region', filters.region);
   if (filters.tradeMode) q.set('tradeMode', filters.tradeMode);
@@ -65,11 +69,17 @@ async function fetchOverview() {
   if (filters.minArea) q.set('minArea', String(filters.minArea));
   if (filters.maxArea) q.set('maxArea', String(filters.maxArea));
   if (filters.maxPrice) q.set('maxPrice', String(filters.maxPrice));
-  const data = await apiGet(`/api/portal/overview?${q.toString()}`);
-  listings.value = data.listings || [];
-  articles.value = data.articles || [];
-  serviceCenters.value = data.serviceCenters || [];
-  analytics.value = data.analytics || analytics.value;
+  try {
+    const data = await apiGet(`/api/portal/overview?${q.toString()}`);
+    if (request !== overviewRequest) return;
+    listings.value = data.listings || [];
+    articles.value = data.articles || [];
+    serviceCenters.value = data.serviceCenters || [];
+    analytics.value = data.analytics || analytics.value;
+    overviewStatus.value = 'ready';
+  } catch {
+    if (request === overviewRequest) overviewStatus.value = 'error';
+  }
 }
 
 function resetFilters() {
@@ -158,8 +168,8 @@ onMounted(() => fetchOverview());
 
         <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 sm:gap-3 shrink-0">
           <!-- Personal Pending Capsule -->
-          <div
-            @click="router.push('/property')"
+          <RouterLink
+            to="/property"
             class="flex items-center justify-between sm:justify-start gap-3 px-3.5 sm:px-4 py-2.5 rounded-2xl bg-[#F5F5F7]/90 hover:bg-[#E8E8ED]/80 border border-black/[0.04] text-xs cursor-pointer transition"
           >
             <div class="flex items-center gap-3">
@@ -175,7 +185,7 @@ onMounted(() => fetchOverview());
               <span>工作台</span>
               <ChevronRight class="w-3.5 h-3.5" />
             </span>
-          </div>
+          </RouterLink>
 
           <!-- Quick Action Pills -->
           <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
@@ -226,7 +236,7 @@ onMounted(() => fetchOverview());
         </div>
       </div>
 
-      <div @click="router.push('/property')" class="apple-card apple-card-hover p-4 sm:p-5 cursor-pointer flex flex-col justify-between">
+      <RouterLink to="/property" class="apple-card apple-card-hover p-4 sm:p-5 flex flex-col justify-between">
         <div class="flex justify-between items-center gap-1">
           <span class="text-[11.5px] sm:text-[12px] text-[#6E6E73] font-medium truncate">电子交易鉴证书</span>
           <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#1D1D1F]/[0.06] text-[#1D1D1F] flex items-center justify-center shrink-0">
@@ -240,9 +250,9 @@ onMounted(() => fetchOverview());
           <span class="truncate">扫码验真与他项登记</span>
           <ArrowUpRight class="w-3.5 h-3.5 shrink-0" />
         </div>
-      </div>
+      </RouterLink>
 
-      <div @click="router.push('/relocation')" class="apple-card apple-card-hover p-4 sm:p-5 cursor-pointer flex flex-col justify-between">
+      <RouterLink to="/relocation" class="apple-card apple-card-hover p-4 sm:p-5 flex flex-col justify-between">
         <div class="flex justify-between items-center gap-1">
           <span class="text-[11.5px] sm:text-[12px] text-[#6E6E73] font-medium truncate">回建房三级联审</span>
           <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#FF9F0A]/[0.12] text-[#B45309] flex items-center justify-center shrink-0">
@@ -256,35 +266,49 @@ onMounted(() => fetchOverview());
           <span class="truncate">村 · 区 · 市终审闭环</span>
           <ArrowUpRight class="w-3.5 h-3.5 shrink-0" />
         </div>
-      </div>
+      </RouterLink>
     </div>
 
-    <!-- Segmented Filter & Search Bar -->
-    <div class="apple-card p-3 sm:p-3.5 space-y-2.5 lg:space-y-0 lg:flex lg:flex-wrap lg:items-center lg:justify-between gap-3">
-      <div class="apple-segmented w-full lg:w-auto">
+    <form
+      role="search"
+      aria-labelledby="listing-search-title"
+      class="apple-card p-4 sm:p-5 space-y-3.5"
+      @submit.prevent="fetchOverview"
+    >
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="listing-search-title" class="text-base font-semibold">查找挂牌项目</h2>
+        <a href="#listing-results" class="text-[13px] text-[#0065CA] font-medium hover:underline lg:hidden">查看结果 ↓</a>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5" role="group" aria-label="产权品种">
         <button
           v-for="cat in categories"
           :key="cat.value"
+          type="button"
           @click="selectCategory(cat.value)"
-          :class="filters.category === cat.value ? 'apple-seg-btn-active' : ''"
-          class="apple-seg-btn"
+          :aria-pressed="filters.category === cat.value"
+          class="min-h-9 rounded-full border border-transparent bg-[#F5F5F7] px-3 text-[13px] text-[#515157] hover:bg-[#E8E8ED] aria-pressed:bg-[#E8F1FC] aria-pressed:border-[#C4DDF8] aria-pressed:text-[#005BB6] aria-pressed:font-semibold"
         >
           {{ cat.label }}
         </button>
       </div>
 
-      <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 flex-1 lg:justify-end">
-        <div class="relative flex-1 sm:max-w-xs">
-          <Search class="w-3.5 h-3.5 text-[#86868B] absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            v-model="filters.keyword"
-            @keyup.enter="fetchOverview"
-            placeholder="搜索宗地、村镇或编号..."
-            class="apple-input pl-9 py-1.5"
-          />
+      <div class="flex flex-col lg:flex-row lg:items-center gap-2.5">
+        <div class="flex flex-1 items-stretch gap-2">
+          <div class="relative flex-1 min-w-0">
+            <Search aria-hidden="true" class="w-4 h-4 text-[#6E6E73] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              v-model="filters.keyword"
+              type="search"
+              aria-label="宗地、村镇或项目编号"
+              placeholder="输入宗地、村镇或编号"
+              class="apple-input h-11 pl-9"
+            />
+          </div>
+          <button type="submit" class="apple-btn-primary min-h-11">搜索</button>
         </div>
         <div class="grid grid-cols-3 sm:flex items-center gap-2">
-          <select v-model="filters.region" @change="fetchOverview" class="apple-input sm:w-auto py-1.5 px-2.5 sm:px-3.5 cursor-pointer">
+          <select v-model="filters.region" @change="fetchOverview" aria-label="所属区域" class="apple-input h-11 sm:w-auto px-2.5 sm:px-3.5 cursor-pointer">
             <option value="">全部区域</option>
             <option value="历城区">历城区</option>
             <option value="章丘区">章丘区</option>
@@ -292,32 +316,38 @@ onMounted(() => fetchOverview());
             <option value="济阳区">济阳区</option>
             <option value="莱芜区">莱芜区</option>
           </select>
-          <select v-model="filters.tradeMode" @change="fetchOverview" class="apple-input sm:w-auto py-1.5 px-2.5 sm:px-3.5 cursor-pointer">
+          <select v-model="filters.tradeMode" @change="fetchOverview" aria-label="交易方式" class="apple-input h-11 sm:w-auto px-2.5 sm:px-3.5 cursor-pointer">
             <option value="">交易方式</option>
             <option value="auction">电子竞价</option>
             <option value="agreement">协议流转</option>
             <option value="pre_listing">预挂牌</option>
           </select>
-          <button @click="showAdvanced = !showAdvanced" class="apple-btn-secondary py-1.5 px-2.5 sm:px-3 text-xs">
-            <SlidersHorizontal class="w-3.5 h-3.5" />
+          <button
+            type="button"
+            :aria-expanded="showAdvanced"
+            aria-controls="listing-advanced-filters"
+            @click="showAdvanced = !showAdvanced"
+            class="apple-btn-secondary min-h-11 px-2.5 sm:px-3 text-xs"
+          >
+            <SlidersHorizontal aria-hidden="true" class="w-3.5 h-3.5" />
             <span>筛选</span>
           </button>
         </div>
       </div>
 
-      <div v-if="showAdvanced" class="w-full pt-3 mt-1 border-t border-black/[0.05] grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-        <select v-model="filters.status" @change="fetchOverview" class="apple-input py-1.5 col-span-2 sm:col-span-1">
+      <div v-show="showAdvanced" id="listing-advanced-filters" class="w-full pt-3 border-t border-black/[0.06] grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <select v-model="filters.status" @change="fetchOverview" aria-label="项目状态" class="apple-input min-h-11 col-span-2 sm:col-span-1">
           <option value="">全部项目状态</option>
           <option value="bidding">竞价进行中</option>
           <option value="enrolling">报名征集中</option>
           <option value="pre_public">预挂牌公示</option>
           <option value="deal_closed">已成交鉴证</option>
         </select>
-        <input v-model="filters.minArea" @change="fetchOverview" type="number" placeholder="最小面积(亩)" class="apple-input py-1.5 tabular-nums" />
-        <input v-model="filters.maxArea" @change="fetchOverview" type="number" placeholder="最大面积(亩)" class="apple-input py-1.5 tabular-nums" />
-        <input v-model="filters.maxPrice" @change="fetchOverview" type="number" placeholder="最高总价(元)" class="apple-input py-1.5 tabular-nums col-span-2 sm:col-span-1" />
+        <input v-model="filters.minArea" @change="fetchOverview" type="number" step="any" aria-label="最小面积（亩）" placeholder="最小面积（亩）" class="apple-input min-h-11 tabular-nums" />
+        <input v-model="filters.maxArea" @change="fetchOverview" type="number" step="any" aria-label="最大面积（亩）" placeholder="最大面积（亩）" class="apple-input min-h-11 tabular-nums" />
+        <input v-model="filters.maxPrice" @change="fetchOverview" type="number" step="any" aria-label="最高总价（元）" placeholder="最高总价（元）" class="apple-input min-h-11 tabular-nums col-span-2 sm:col-span-1" />
       </div>
-    </div>
+    </form>
 
     <!-- Interactive Split View: Sticky GIS Map + Scrollable Property Rail -->
     <div class="grid lg:grid-cols-12 gap-5 sm:gap-6 items-start">
@@ -338,8 +368,18 @@ onMounted(() => fetchOverview());
         </div>
       </div>
 
-      <div class="lg:col-span-5 space-y-3 sm:space-y-3.5 lg:max-h-[552px] lg:overflow-y-auto lg:pr-1">
-        <div v-if="listings.length === 0" class="apple-card p-8 sm:p-10 text-center space-y-3">
+      <section id="listing-results" tabindex="-1" aria-labelledby="listing-results-title" class="scroll-mt-20 lg:col-span-5 min-w-0 space-y-3 sm:space-y-3.5 lg:max-h-[552px] lg:overflow-y-auto lg:p-1">
+        <div class="flex justify-between items-center gap-2 px-1">
+          <h2 id="listing-results-title" class="text-base font-semibold">挂牌项目</h2>
+          <span role="status" class="text-[13px] text-[#515157]">
+            {{ overviewStatus === 'loading' ? '正在查询…' : overviewStatus === 'ready' ? `共 ${listings.length} 个项目` : '查询失败' }}
+          </span>
+        </div>
+        <div v-if="overviewStatus === 'error'" class="apple-card p-8 text-center space-y-3">
+          <p class="text-sm text-[#515157]">暂时无法获取挂牌项目，请重试。</p>
+          <button type="button" @click="fetchOverview" class="apple-btn-secondary mx-auto">重新加载</button>
+        </div>
+        <div v-else-if="overviewStatus === 'ready' && listings.length === 0" class="apple-card p-8 sm:p-10 text-center space-y-3">
           <div class="text-sm font-medium text-[#1D1D1F]">未检索到符合筛选条件的挂牌标的</div>
           <div class="text-xs text-[#86868B]">可放宽区域、品种或面积区间后再试</div>
           <button @click="resetFilters" class="apple-btn-secondary text-xs mx-auto">
@@ -349,7 +389,7 @@ onMounted(() => fetchOverview());
         </div>
 
         <div
-          v-for="item in listings"
+          v-for="item in overviewStatus === 'error' ? [] : listings"
           :key="item.id"
           @click="locateOnMap(item)"
           :class="selectedCardId === item.id ? 'ring-2 ring-[#0071E3] border-transparent' : ''"
@@ -399,7 +439,7 @@ onMounted(() => fetchOverview());
             </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
 
     <!-- Bottom Bento: Category Breakdown & Policy Library -->

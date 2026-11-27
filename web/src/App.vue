@@ -29,6 +29,8 @@ const showSub2ApiHub = ref(false);
 const sub2apiInitialTab = ref<'chat' | 'channel'>('chat');
 const showSpotlight = ref(false);
 const showMobileSheet = ref(false);
+const mobileSheet = ref<HTMLDialogElement | null>(null);
+let desktopNavigation: MediaQueryList | undefined;
 const spotlightQuery = ref('');
 const spotlightPool = ref<any[]>([]);
 const spotlightIdx = ref(0);
@@ -70,22 +72,34 @@ watch(spotlightQuery, () => {
 });
 
 function isRouteActive(itemPath: string) {
-  return itemPath === '/' ? route.path === '/' : route.path.startsWith('/' + itemPath.split('/')[1]);
+  if (itemPath === '/') return route.path === '/';
+  const section = '/' + itemPath.split('/')[1];
+  return route.path === section || route.path.startsWith(section + '/');
 }
 
-function goMobileNav(path: string) {
-  showMobileSheet.value = false;
-  router.push(path);
+function openMobileSheet() {
+  const dialog = mobileSheet.value;
+  if (!dialog || dialog.open) return;
+  dialog.showModal();
+  showMobileSheet.value = true;
+}
+
+function closeMobileSheet() {
+  mobileSheet.value?.close();
+}
+
+function onDesktopNavigationChange(event: MediaQueryListEvent) {
+  if (event.matches) closeMobileSheet();
 }
 
 function openHub(tab: 'chat' | 'channel') {
-  showMobileSheet.value = false;
+  closeMobileSheet();
   sub2apiInitialTab.value = tab;
   showSub2ApiHub.value = true;
 }
 
 async function openSpotlightModal() {
-  showMobileSheet.value = false;
+  closeMobileSheet();
   showSpotlight.value = true;
   spotlightQuery.value = '';
   spotlightIdx.value = 0;
@@ -139,12 +153,13 @@ function onGlobalKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
     showSpotlight.value = false;
     showNotifDrawer.value = false;
-    showMobileSheet.value = false;
   }
 }
 
 onMounted(async () => {
   window.addEventListener('keydown', onGlobalKeydown);
+  desktopNavigation = window.matchMedia('(min-width: 1280px)');
+  desktopNavigation.addEventListener('change', onDesktopNavigationChange);
   connectRealtime();
   onRealtime('connected', () => {
     wsConnected.value = true;
@@ -164,6 +179,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onGlobalKeydown);
+  desktopNavigation?.removeEventListener('change', onDesktopNavigationChange);
 });
 </script>
 
@@ -173,7 +189,7 @@ onBeforeUnmount(() => {
     <header class="no-print apple-glass border-b border-black/[0.06] sticky top-0 z-[800]">
       <div class="max-w-[1400px] mx-auto px-3.5 sm:px-5 h-[54px] sm:h-[58px] flex items-center justify-between gap-2 sm:gap-4">
         <!-- Geometric Architectural Brand Mark -->
-        <div @click="router.push('/')" class="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0 group">
+        <RouterLink to="/" class="flex items-center gap-2 sm:gap-3 min-w-0 rounded-xl group" aria-label="农村产权与回建房交易平台首页">
           <div
             class="w-8 h-8 sm:w-9 sm:h-9 rounded-[10px] sm:rounded-[11px] bg-[#1D1D1F] text-white flex items-center justify-center shrink-0 shadow-[0_2px_8px_rgba(0,0,0,0.16),inset_0_1px_0_rgba(255,255,255,0.18)] group-hover:bg-[#0071E3] transition-colors duration-300"
           >
@@ -192,14 +208,15 @@ onBeforeUnmount(() => {
               CGCS2000 Spatial Exchange &amp; Registry
             </div>
           </div>
-        </div>
+        </RouterLink>
 
         <!-- Center Capsule Navigation (Desktop) -->
-        <nav class="hidden md:flex items-center gap-0.5 bg-black/[0.038] p-1 rounded-full border border-black/[0.03]">
-          <button
+        <nav aria-label="主导航" class="hidden xl:flex shrink-0 items-center gap-0.5 bg-black/[0.038] p-1 rounded-full border border-black/[0.03]">
+          <RouterLink
             v-for="item in navItems"
             :key="item.path"
-            @click="router.push(item.path)"
+            :to="item.path"
+            :aria-current="isRouteActive(item.path) ? 'page' : undefined"
             :class="
               isRouteActive(item.path)
                 ? 'bg-white text-[#1D1D1F] font-medium shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
@@ -208,7 +225,7 @@ onBeforeUnmount(() => {
             class="px-3.5 py-1.5 rounded-full text-[13px] whitespace-nowrap transition-all duration-200"
           >
             {{ item.label }}
-          </button>
+          </RouterLink>
         </nav>
 
         <!-- Right System Controls -->
@@ -233,12 +250,13 @@ onBeforeUnmount(() => {
           </button>
 
           <!-- Role Selector (Desktop & Tablet; Mobile also accessible in sheet) -->
-          <div class="hidden xs:flex sm:flex relative items-center bg-black/[0.04] hover:bg-black/[0.07] border border-black/[0.03] rounded-full px-2.5 sm:px-3 py-1.5 transition">
+          <div class="hidden sm:flex relative items-center bg-black/[0.04] hover:bg-black/[0.07] border border-black/[0.03] rounded-full px-2.5 sm:px-3 py-1.5 transition">
             <span class="w-1.5 h-1.5 rounded-full bg-[#30D158] mr-1.5 sm:mr-2 shrink-0"></span>
             <select
+              aria-label="切换演示角色"
               :value="sessionState.currentUser.id"
               @change="switchRoleUser(($event.target as HTMLSelectElement).value)"
-              class="appearance-none bg-transparent pr-3.5 text-xs font-medium text-[#1D1D1F] focus:outline-none cursor-pointer max-w-[84px] sm:max-w-[142px] truncate"
+              class="appearance-none bg-transparent pr-3.5 text-xs font-medium text-[#1D1D1F] cursor-pointer max-w-[142px] truncate"
             >
               <option v-for="u in sessionState.users" :key="u.id" :value="u.id">
                 {{ u.name }}
@@ -359,7 +377,7 @@ onBeforeUnmount(() => {
     </Transition>
 
     <!-- Main Content with Apple Spring Route Transition -->
-    <main class="flex-1 max-w-[1400px] w-full mx-auto px-3.5 sm:px-5 pt-4 sm:pt-7 pb-28 md:pb-12">
+    <main class="flex-1 max-w-[1400px] w-full mx-auto px-3.5 sm:px-5 pt-4 sm:pt-7 pb-16 xl:pb-12">
       <router-view v-slot="{ Component }">
         <Transition name="page" mode="out-in">
           <component :is="Component" />
@@ -368,7 +386,7 @@ onBeforeUnmount(() => {
     </main>
 
     <!-- Architectural Compliance Footer -->
-    <footer class="no-print border-t border-black/[0.055] bg-white/55 backdrop-blur-md pb-20 md:pb-0">
+    <footer class="no-print border-t border-black/[0.055] bg-white/55 backdrop-blur-md pb-[calc(4.5rem+env(safe-area-inset-bottom))] xl:pb-0">
       <div class="max-w-[1400px] mx-auto px-4 sm:px-5 py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[11px] sm:text-[11.5px] text-[#86868B] text-center sm:text-left">
         <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
           <span class="inline-flex items-center gap-1.5 text-[#1D1D1F] font-medium">
@@ -391,24 +409,31 @@ onBeforeUnmount(() => {
 
     <!-- Mobile iOS Translucent Floating Tab Bar (4 Core Modules + All-Modules Sheet) -->
     <nav
+      aria-label="快捷导航"
       style="bottom: max(0.6rem, env(safe-area-inset-bottom));"
-      class="no-print md:hidden fixed inset-x-3 z-[850] apple-glass rounded-[22px] border border-black/[0.08] shadow-[0_12px_36px_rgba(0,0,0,0.15)] px-1.5 py-1.5 grid grid-cols-5 gap-1"
+      class="no-print xl:hidden fixed inset-x-3 z-[850] sm:mx-auto sm:max-w-xl apple-glass rounded-[22px] border border-black/[0.08] shadow-[0_12px_36px_rgba(0,0,0,0.15)] px-1.5 py-1.5 grid grid-cols-5 gap-1"
     >
-      <button
+      <RouterLink
         v-for="item in mobilePrimaryTabs"
         :key="item.path"
-        @click="goMobileNav(item.path)"
+        :to="item.path"
+        :aria-label="item.label"
+        :aria-current="isRouteActive(item.path) ? 'page' : undefined"
         :class="isRouteActive(item.path) ? 'bg-[#1D1D1F] text-white font-medium shadow-sm' : 'text-[#6E6E73] active:bg-black/[0.05]'"
-        class="py-1.5 rounded-[16px] flex flex-col items-center justify-center gap-0.5 transition"
+        class="min-h-11 py-1.5 rounded-[16px] flex flex-col items-center justify-center gap-0.5 transition"
       >
         <component :is="item.icon" class="w-4 h-4" />
         <span class="text-[10.5px] leading-none">{{ item.short }}</span>
-      </button>
+      </RouterLink>
 
       <button
-        @click="showMobileSheet = !showMobileSheet"
+        type="button"
+        aria-haspopup="dialog"
+        aria-controls="module-sheet"
+        :aria-expanded="showMobileSheet"
+        @click="openMobileSheet"
         :class="showMobileSheet || isSecondaryRouteActive ? 'bg-[#0071E3] text-white font-medium shadow-sm' : 'text-[#6E6E73] active:bg-black/[0.05]'"
-        class="py-1.5 rounded-[16px] flex flex-col items-center justify-center gap-0.5 transition"
+        class="min-h-11 py-1.5 rounded-[16px] flex flex-col items-center justify-center gap-0.5 transition"
       >
         <LayoutGrid class="w-4 h-4" />
         <span class="text-[10.5px] leading-none">全部</span>
@@ -416,62 +441,65 @@ onBeforeUnmount(() => {
     </nav>
 
     <!-- Mobile All-Modules & Role Switcher iOS Sheet -->
-    <Transition name="fade">
+    <dialog
+      id="module-sheet"
+      ref="mobileSheet"
+      aria-labelledby="module-sheet-title"
+      class="no-print fixed inset-x-0 bottom-0 top-auto mx-auto mb-0 w-full max-w-none sm:max-w-xl max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-[28px] bg-white p-0 shadow-[0_-16px_48px_rgba(0,0,0,0.16)] backdrop:bg-black/35"
+      @click.self="closeMobileSheet"
+      @close="showMobileSheet = false"
+    >
       <div
-        v-if="showMobileSheet"
-        class="no-print md:hidden fixed inset-0 z-[1120] bg-black/35 backdrop-blur-sm flex items-end"
-        @click.self="showMobileSheet = false"
+        style="padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));"
+        class="p-5 border-t border-black/[0.06] space-y-4"
       >
-        <div
-          style="padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));"
-          class="bg-white/96 backdrop-blur-2xl w-full rounded-t-[28px] p-5 shadow-[0_-16px_48px_rgba(0,0,0,0.16)] border-t border-black/[0.06] space-y-4"
-        >
-          <div class="w-10 h-1 rounded-full bg-black/15 mx-auto -mt-1"></div>
-          <div class="flex justify-between items-center">
-            <span class="font-semibold text-[15px] text-[#1D1D1F]">全部功能模块与身份切换</span>
-            <button @click="showMobileSheet = false" class="w-7 h-7 rounded-full bg-[#F5F5F7] flex items-center justify-center text-[#6E6E73]">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-
-          <!-- Role Switcher on Mobile -->
-          <div class="bg-[#F5F5F7] p-3 rounded-2xl flex items-center justify-between gap-3 text-xs">
-            <span class="text-[#6E6E73] shrink-0">当前演示角色</span>
-            <select
-              :value="sessionState.currentUser.id"
-              @change="switchRoleUser(($event.target as HTMLSelectElement).value)"
-              class="apple-input bg-white py-1.5 text-xs font-medium max-w-[200px]"
-            >
-              <option v-for="u in sessionState.users" :key="u.id" :value="u.id">
-                {{ u.name }}
-              </option>
-            </select>
-          </div>
-
-          <!-- 7 Module Cards Grid -->
-          <div class="grid grid-cols-2 gap-2.5">
-            <button
-              v-for="item in navItems"
-              :key="item.path"
-              @click="goMobileNav(item.path)"
-              :class="isRouteActive(item.path) ? 'bg-[#0071E3]/[0.08] border-[#0071E3]/30' : 'bg-[#F5F5F7]/85 border-transparent'"
-              class="p-3.5 rounded-2xl border text-left flex items-start gap-2.5 active:scale-[0.98] transition"
-            >
-              <div
-                :class="isRouteActive(item.path) ? 'bg-[#0071E3] text-white' : 'bg-white text-[#1D1D1F]'"
-                class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-2xs"
-              >
-                <component :is="item.icon" class="w-4 h-4" />
-              </div>
-              <div class="min-w-0">
-                <div class="text-[13px] font-semibold text-[#1D1D1F] truncate">{{ item.label }}</div>
-                <div class="text-[11px] text-[#86868B] truncate mt-0.5">{{ item.desc }}</div>
-              </div>
-            </button>
-          </div>
+        <div class="flex justify-between items-center gap-2">
+          <h2 id="module-sheet-title" class="font-semibold text-[15px] text-[#1D1D1F]">全部功能模块与身份切换</h2>
+          <button type="button" autofocus aria-label="关闭功能模块" @click="closeMobileSheet" class="w-11 h-11 shrink-0 rounded-full bg-[#F5F5F7] flex items-center justify-center text-[#6E6E73]">
+            <X class="w-4 h-4" />
+          </button>
         </div>
+
+        <!-- Role Switcher on Mobile -->
+        <div class="bg-[#F5F5F7] p-3 rounded-2xl flex items-center justify-between gap-3 text-xs">
+          <label for="mobile-demo-role" class="text-[#6E6E73] shrink-0">当前演示角色</label>
+          <select
+            id="mobile-demo-role"
+            :value="sessionState.currentUser.id"
+            @change="switchRoleUser(($event.target as HTMLSelectElement).value)"
+            class="apple-input bg-white py-1.5 text-xs font-medium max-w-[200px]"
+          >
+            <option v-for="u in sessionState.users" :key="u.id" :value="u.id">
+              {{ u.name }}
+            </option>
+          </select>
+        </div>
+
+        <!-- 7 Module Cards Grid -->
+        <nav aria-label="全部功能模块" class="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5">
+          <RouterLink
+            v-for="item in navItems"
+            :key="item.path"
+            :to="item.path"
+            :aria-current="isRouteActive(item.path) ? 'page' : undefined"
+            @click="closeMobileSheet"
+            :class="isRouteActive(item.path) ? 'bg-[#0071E3]/[0.08] border-[#0071E3]/30' : 'bg-[#F5F5F7]/85 border-transparent'"
+            class="p-3.5 rounded-2xl border text-left flex items-start gap-2.5 active:scale-[0.98] transition"
+          >
+            <div
+              :class="isRouteActive(item.path) ? 'bg-[#0071E3] text-white' : 'bg-white text-[#1D1D1F]'"
+              class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-2xs"
+            >
+              <component :is="item.icon" class="w-4 h-4" />
+            </div>
+            <div class="min-w-0">
+              <div class="text-[13px] font-semibold text-[#1D1D1F] truncate">{{ item.label }}</div>
+              <div class="text-[11px] text-[#86868B] truncate mt-0.5">{{ item.desc }}</div>
+            </div>
+          </RouterLink>
+        </nav>
       </div>
-    </Transition>
+    </dialog>
 
     <Sub2ApiHubDrawer
       :open="showSub2ApiHub"
