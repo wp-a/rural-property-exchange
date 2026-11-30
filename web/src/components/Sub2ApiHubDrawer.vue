@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, watch } from 'vue';
-import { X, Send, Settings2, MessageSquare, CheckCircle2, Activity } from 'lucide-vue-next';
+import { Send, Settings2, MessageSquare, CheckCircle2, Activity } from 'lucide-vue-next';
+import CivicDialog from './CivicDialog.vue';
 import { apiGet, apiPost } from '../api/client';
 import { showToast } from '../stores/session';
 
@@ -159,14 +160,12 @@ onMounted(() => refreshStatus());
 </script>
 
 <template>
-  <Transition name="slide-right">
-    <div v-if="open" class="no-print fixed inset-0 z-[1150] bg-black/25 backdrop-blur-sm flex justify-end" @click.self="emit('close')">
-      <div class="bg-white/95 backdrop-blur-2xl w-full max-w-[460px] h-[100dvh] shadow-[-16px_0_48px_rgba(0,0,0,0.1)] border-l border-black/[0.06] flex flex-col">
-        <!-- Cupertino 极简抽屉顶栏 -->
-        <div class="px-5 py-4 border-b border-black/[0.06] flex justify-between items-center">
-          <div class="apple-segmented">
+  <CivicDialog v-if="open" title="交易业务顾问" drawer @close="emit('close')">
+        <div class="border-b border-[#d9e5da] px-4 py-2.5 sm:px-6">
+          <div class="apple-segmented" role="group" aria-label="顾问功能">
             <button
               @click="activeTab = 'chat'"
+              :aria-pressed="activeTab === 'chat'"
               :class="activeTab === 'chat' ? 'apple-seg-btn-active' : ''"
               class="apple-seg-btn inline-flex items-center gap-1.5"
             >
@@ -175,6 +174,7 @@ onMounted(() => refreshStatus());
             </button>
             <button
               @click="activeTab = 'channel'"
+              :aria-pressed="activeTab === 'channel'"
               :class="activeTab === 'channel' ? 'apple-seg-btn-active' : ''"
               class="apple-seg-btn inline-flex items-center gap-1.5"
             >
@@ -182,22 +182,19 @@ onMounted(() => refreshStatus());
               <span>通道设置</span>
             </button>
           </div>
-          <button @click="emit('close')" class="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] flex items-center justify-center text-[#6E6E73] transition">
-            <X class="w-4 h-4" />
-          </button>
         </div>
 
         <!-- 业务顾问流式对话 -->
         <div v-if="activeTab === 'chat'" class="flex-1 flex flex-col min-h-0">
           <div class="flex-1 overflow-y-auto p-5 space-y-4">
             <div class="space-y-1.5">
-              <div class="text-[11px] text-[#86868B] font-medium px-1">快捷提问</div>
+              <h3 class="text-sm font-semibold text-[#234738]">快捷提问</h3>
               <div class="flex flex-col gap-1.5">
                 <button
                   v-for="qp in quickPrompts"
                   :key="qp"
                   @click="sendChat(qp)"
-                  class="text-left text-[12.5px] px-3.5 py-2 rounded-2xl bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] transition"
+                  class="text-left text-sm px-3.5 py-2.5 rounded-md border border-[#d9e5da] bg-white hover:bg-[#f0f6ef] text-[#234738] transition"
                 >
                   {{ qp }}
                 </button>
@@ -208,10 +205,10 @@ onMounted(() => refreshStatus());
               <div
                 :class="
                   m.role === 'user'
-                    ? 'bg-[#0071E3] text-white rounded-[20px] rounded-br-md'
-                    : 'bg-[#F5F5F7] text-[#1D1D1F] rounded-[20px] rounded-bl-md'
+                    ? 'bg-[#08644d] text-white rounded-lg rounded-br-sm'
+                    : 'bg-[#edf4ed] text-[#234738] rounded-lg rounded-bl-sm'
                 "
-                class="max-w-[88%] px-4 py-3 text-[13px] leading-relaxed whitespace-pre-wrap"
+                class="max-w-[92%] break-words px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap"
               >
                 <div>{{ m.content || (streaming && idx === messages.length - 1 ? '正在思考...' : '') }}</div>
                 <div v-if="m.meta" class="mt-2 pt-1.5 border-t border-black/[0.06] text-[10.5px] text-[#86868B] tabular-nums">
@@ -221,19 +218,21 @@ onMounted(() => refreshStatus());
             </div>
           </div>
 
-          <div style="padding-bottom: max(1rem, env(safe-area-inset-bottom));" class="p-4 border-t border-black/[0.06] bg-white/80">
-            <div class="flex items-center gap-2 bg-[#F5F5F7] rounded-full pl-4 pr-1.5 py-1.5 border border-black/[0.04] focus-within:bg-white focus-within:border-[#0071E3]/40 transition">
+          <div style="padding-bottom: max(1rem, env(safe-area-inset-bottom));" class="p-3 sm:p-4 border-t border-[#d9e5da] bg-white">
+            <div class="flex items-center gap-2 bg-[#f5f8f3] rounded-md pl-3 pr-1 py-1 border border-[#c6dbce] focus-within:bg-white focus-within:border-[#087957] transition">
               <input
                 v-model="chatInput"
                 @keyup.enter="sendChat()"
                 :disabled="streaming"
+                aria-label="咨询问题"
                 placeholder="询问标的估值、政策依据或流程进度..."
-                class="flex-1 bg-transparent text-[13px] text-[#1D1D1F] placeholder-[#86868B] outline-none"
+                class="flex-1 min-w-0 bg-transparent text-sm text-[#234738] placeholder-[#566e5f] outline-none"
               />
               <button
                 @click="sendChat()"
                 :disabled="streaming || !chatInput.trim()"
-                class="w-8 h-8 rounded-full bg-[#0071E3] text-white flex items-center justify-center hover:bg-[#0077ED] disabled:opacity-35 transition"
+                aria-label="发送问题"
+                class="w-10 h-10 shrink-0 rounded-md bg-[#08644d] text-white flex items-center justify-center hover:bg-[#07573f] disabled:opacity-40 transition"
               >
                 <Send class="w-3.5 h-3.5" />
               </button>
@@ -244,23 +243,24 @@ onMounted(() => refreshStatus());
         <!-- Sub2API 稳定不降智通道精细配置 -->
         <div v-else class="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
           <div class="space-y-2">
-            <div class="text-[11px] font-medium text-[#86868B] uppercase tracking-wider">Sub2API 服务分组</div>
-            <div
+            <h3 class="text-sm font-semibold text-[#234738]">服务分组</h3>
+            <button
               v-for="g in status.groups"
               :key="g.id"
               @click="cfgForm.activeGroup = g.id"
-              :class="cfgForm.activeGroup === g.id ? 'border-[#0071E3] bg-[#0071E3]/[0.04] ring-1 ring-[#0071E3]' : 'border-black/[0.08] bg-white hover:border-black/20'"
-              class="p-3.5 rounded-2xl border cursor-pointer transition"
+              :aria-pressed="cfgForm.activeGroup === g.id"
+              :class="cfgForm.activeGroup === g.id ? 'border-[#087957] bg-[#edf5ee]' : 'border-[#d9e5da] bg-white hover:border-[#8bb59b]'"
+              class="block w-full text-left p-3.5 rounded-lg border cursor-pointer transition"
             >
-              <div class="flex justify-between items-center">
+              <span class="flex justify-between items-center gap-2">
                 <span class="font-semibold text-[13px] text-[#1D1D1F]">{{ g.name }}</span>
-                <span class="text-[11px] text-[#0071E3] font-medium">{{ g.multiplier }}</span>
-              </div>
-              <div class="text-[11.5px] text-[#6E6E73] mt-1 leading-relaxed">{{ g.description }}</div>
-            </div>
+                <span class="text-xs text-[#08644d] font-medium">{{ g.multiplier }}</span>
+              </span>
+              <span class="block text-xs text-[#52675a] mt-1 leading-relaxed">{{ g.description }}</span>
+            </button>
           </div>
 
-          <div class="space-y-3 bg-[#F5F5F7] p-4 rounded-2xl">
+          <div class="space-y-3 bg-[#f4f8f3] p-4 rounded-lg border border-[#d9e5da]">
             <div>
               <label class="text-[11px] font-medium text-[#6E6E73] block mb-1">网关地址</label>
               <input v-model="cfgForm.baseUrl" class="apple-input bg-white font-mono text-xs" />
@@ -311,7 +311,7 @@ onMounted(() => refreshStatus());
             <div class="flex gap-2 pt-1">
               <button @click="saveConfig" class="flex-1 apple-btn-primary">保存配置</button>
               <button @click="runProbe" :disabled="probing" class="apple-btn-secondary bg-white">
-                <Activity class="w-3.5 h-3.5 text-[#0071E3]" />
+                <Activity class="w-3.5 h-3.5 text-[#08644d]" />
                 <span>{{ probing ? '检测中...' : '连通性校核' }}</span>
               </button>
             </div>
@@ -336,7 +336,5 @@ onMounted(() => refreshStatus());
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  </Transition>
+  </CivicDialog>
 </template>

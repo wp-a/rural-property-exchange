@@ -26,9 +26,9 @@ const form = reactive({
 });
 
 const stageMap: Record<string, { label: string; step: number; cls: string }> = {
-  village_review: { label: '村级初审', step: 1, cls: 'bg-[#0071E3]/10 text-[#0071E3]' },
-  district_review: { label: '区级复审', step: 2, cls: 'bg-[#5E5CE6]/12 text-[#5E5CE6]' },
-  city_review: { label: '市级终审', step: 3, cls: 'bg-[#BF5AF2]/12 text-[#9333EA]' },
+  village_review: { label: '村级初审', step: 1, cls: 'bg-[#e8f3ea] text-[#08644d]' },
+  district_review: { label: '区级复审', step: 2, cls: 'bg-[#e8f3ea] text-[#08644d]' },
+  city_review: { label: '市级终审', step: 3, cls: 'bg-[#e8f3ea] text-[#08644d]' },
   publicity: { label: '双端公示中', step: 4, cls: 'bg-[#FF9F0A]/15 text-[#B45309]' },
   certificated: { label: '已签发鉴证', step: 5, cls: 'bg-[#30D158]/15 text-[#1D8348]' },
   rejected: { label: '已退件', step: 0, cls: 'bg-[#FF3B30]/12 text-[#D92D20]' },
@@ -110,29 +110,23 @@ onMounted(() => loadCases());
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div>
-      <h1 class="text-2xl font-semibold tracking-tight text-[#1D1D1F]">回建房交易三级联审与鉴证</h1>
-      <p class="text-xs text-[#86868B] mt-0.5">支持小程序与网页申报、容缺先行受理、15工作日督办、双端公示及争议分级处置</p>
-    </div>
+  <div class="space-y-5 sm:space-y-7">
+    <header class="border-b border-[#dce5dc] pb-5">
+      <h1 class="work-title">回建房交易联审</h1>
+      <p class="work-subtitle">提交交易申请，跟踪村、区、市三级审核和电子鉴证。</p>
+    </header>
 
-    <div class="grid lg:grid-cols-12 gap-6 items-start">
-      <!-- Left: Titanium iPhone Simulator Frame + Village Notice Board -->
-      <div class="lg:col-span-4 space-y-5 sm:space-y-6">
-        <div class="bg-gradient-to-b from-[#2C2C2E] to-[#141417] p-2.5 sm:p-3 rounded-[38px] sm:rounded-[46px] shadow-[0_24px_60px_rgba(0,0,0,0.18)] border border-white/20">
-          <div class="bg-white rounded-[30px] sm:rounded-[36px] p-4 sm:p-5 space-y-4">
-            <!-- iOS Status Bar + Dynamic Island Pill -->
-            <div class="flex items-center justify-between px-1 text-[11px] font-semibold text-[#1D1D1F] tabular-nums">
-              <span>09:41</span>
-              <div class="w-24 h-5 bg-[#141417] rounded-full"></div>
-              <span class="text-[10px] text-[#6E6E73]">5G</span>
-            </div>
-
-            <div class="flex justify-between items-center pt-1">
-              <span class="font-semibold text-[14px] text-[#1D1D1F]">在线申报</span>
-              <div class="apple-segmented p-0.5">
+    <div class="grid gap-5 items-start lg:grid-cols-[minmax(300px,1fr)_minmax(0,2fr)]">
+      <div class="min-w-0 space-y-5">
+        <section aria-labelledby="relocation-submit-title" class="apple-card min-w-0 p-4 sm:p-6 space-y-4">
+            <h2 id="relocation-submit-title" class="work-panel-title">在线申报</h2>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#e0e9df] pb-3">
+              <span class="text-sm font-medium text-[#526659]">申报渠道</span>
+              <div class="apple-segmented p-0.5" role="group" aria-label="申报渠道">
                 <button
                   @click="form.submitChannel = 'miniprogram'"
+                  type="button"
+                  :aria-pressed="form.submitChannel === 'miniprogram'"
                   :class="form.submitChannel === 'miniprogram' ? 'apple-seg-btn-active' : ''"
                   class="apple-seg-btn px-2.5 py-1 text-[11px]"
                 >
@@ -140,6 +134,8 @@ onMounted(() => loadCases());
                 </button>
                 <button
                   @click="form.submitChannel = 'web'"
+                  type="button"
+                  :aria-pressed="form.submitChannel === 'web'"
                   :class="form.submitChannel === 'web' ? 'apple-seg-btn-active' : ''"
                   class="apple-seg-btn px-2.5 py-1 text-[11px]"
                 >
@@ -148,34 +144,34 @@ onMounted(() => loadCases());
               </div>
             </div>
 
-            <div class="space-y-2.5 text-xs">
+            <div class="space-y-3 text-sm">
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label class="text-[11px] text-[#86868B] block mb-1">出让人</label>
-                  <input v-model="form.applicantName" class="apple-input py-1.5 text-xs" />
+                  <label for="relocation-applicant" class="block mb-1">出让人</label>
+                  <input id="relocation-applicant" v-model="form.applicantName" class="apple-input" />
                 </div>
                 <div>
-                  <label class="text-[11px] text-[#86868B] block mb-1">受让人</label>
-                  <input v-model="form.buyerName" class="apple-input py-1.5 text-xs" />
+                  <label for="relocation-buyer" class="block mb-1">受让人</label>
+                  <input id="relocation-buyer" v-model="form.buyerName" class="apple-input" />
                 </div>
               </div>
               <div>
-                <label class="text-[11px] text-[#86868B] block mb-1">房屋坐落</label>
-                <input v-model="form.houseAddress" class="apple-input py-1.5 text-xs" />
+                <label for="relocation-address" class="block mb-1">房屋坐落</label>
+                <input id="relocation-address" v-model="form.houseAddress" class="apple-input" />
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label class="text-[11px] text-[#86868B] block mb-1">面积(㎡)</label>
-                  <input v-model.number="form.areaSqm" type="number" class="apple-input py-1.5 text-xs tabular-nums" />
+                  <label for="relocation-area" class="block mb-1">面积（㎡）</label>
+                  <input id="relocation-area" v-model.number="form.areaSqm" type="number" class="apple-input tabular-nums" />
                 </div>
                 <div>
-                  <label class="text-[11px] text-[#86868B] block mb-1">成交价(元)</label>
-                  <input v-model.number="form.dealAmount" type="number" class="apple-input py-1.5 text-xs tabular-nums" />
+                  <label for="relocation-amount" class="block mb-1">成交价（元）</label>
+                  <input id="relocation-amount" v-model.number="form.dealAmount" type="number" class="apple-input tabular-nums" />
                 </div>
               </div>
 
-              <div class="space-y-1.5 pt-1">
-                <div class="text-[11px] font-medium text-[#6E6E73]">上传要件清单</div>
+              <fieldset class="border-t border-[#e0e9df] pt-2">
+                <legend class="pr-2 font-semibold text-[#173d2e]">申报材料</legend>
                 <label
                   v-for="doc in [
                     { k: 'id_card', n: '身份及集体成员证明（必交）' },
@@ -185,45 +181,47 @@ onMounted(() => loadCases());
                     { k: 'trade_contract_draft', n: '转让合同草案（可容缺）' },
                   ]"
                   :key="doc.k"
-                  class="flex items-center gap-2 text-[11.5px] text-[#1D1D1F] py-0.5 cursor-pointer"
+                  class="flex min-h-9 items-center gap-2 py-1.5 text-xs cursor-pointer"
                 >
-                  <input type="checkbox" :value="doc.k" v-model="form.materials" class="accent-[#0071E3] rounded" />
+                  <input type="checkbox" :value="doc.k" v-model="form.materials" class="h-4 w-4 shrink-0 accent-[#08644d]" />
                   <span>{{ doc.n }}</span>
                 </label>
-              </div>
+              </fieldset>
 
-              <label class="flex items-center gap-2 bg-[#F5F5F7] p-3 rounded-2xl text-[11.5px] text-[#1D1D1F] cursor-pointer">
-                <input type="checkbox" v-model="form.allowTolerance" class="accent-[#0071E3]" />
+              <label class="flex items-center gap-2 bg-[#f5f8f3] border border-[#e0e9df] p-3 rounded-md text-xs cursor-pointer">
+                <input type="checkbox" v-model="form.allowTolerance" class="h-4 w-4 shrink-0 accent-[#08644d]" />
                 <span>申请容缺先行受理（限 5 工作日补正）</span>
               </label>
 
               <button @click="submitCase" class="w-full apple-btn-primary py-2.5">提交联审申请</button>
-              <div class="w-28 h-1 bg-black/15 rounded-full mx-auto mt-2"></div>
             </div>
-          </div>
-        </div>
+        </section>
 
         <!-- Village Electronic Notice Screen -->
-        <div class="apple-card p-5 space-y-3">
-          <div class="flex justify-between items-center">
-            <span class="font-semibold text-[14px] text-[#1D1D1F]">村委会电子公示栏同步流</span>
+        <section class="apple-card p-4 sm:p-6 space-y-3">
+          <div class="flex flex-wrap gap-2 justify-between items-center">
+            <h2 class="work-panel-title">村委会电子公示</h2>
             <span class="apple-badge bg-[#EAF7EE] text-[#1D8348]">在线同步</span>
           </div>
           <div
             v-for="pub in cases.filter((x) => x.village_board_pushed === 1)"
             :key="pub.id"
-            class="p-3.5 rounded-2xl bg-[#F5F5F7] text-xs space-y-1"
+            class="border-t border-[#e0e9df] pt-3 text-xs space-y-1"
           >
             <div class="font-semibold text-[#1D1D1F]">{{ pub.village_name }} · {{ pub.case_no }}</div>
             <div class="text-[#6E6E73] tabular-nums">
               {{ pub.applicant_name }} → {{ pub.buyer_name }} · {{ pub.area_sqm }}㎡ · ¥{{ (pub.deal_amount / 10000).toFixed(1) }}万
             </div>
           </div>
-        </div>
+        </section>
       </div>
 
       <!-- Right: 3-Tier Workflow Timeline & Dispute Center -->
-      <div class="lg:col-span-8 space-y-4 sm:space-y-5">
+      <section aria-labelledby="relocation-cases-title" class="min-w-0 space-y-4 sm:space-y-5">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="relocation-cases-title" class="work-panel-title">案件办理进度</h2>
+          <span class="text-sm text-[#526659]">{{ cases.length }} 件申请</span>
+        </div>
         <div v-for="c in cases" :key="c.id" class="apple-card p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap justify-between items-start gap-3">
             <div class="space-y-1">
@@ -268,19 +266,19 @@ onMounted(() => loadCases());
           </div>
 
           <!-- Clean Step Progress Bar -->
-          <div class="grid grid-cols-5 gap-1.5 sm:gap-2 pt-1">
-            <div v-for="(label, idx) in ['村级初审', '区级复审', '市级终审', '双端公示', '签发归档']" :key="label" class="space-y-1.5">
+          <ol aria-label="联审流程" class="grid grid-cols-5 gap-1.5 sm:gap-2 border-y border-[#e0e9df] py-3">
+            <li v-for="(label, idx) in ['村级初审', '区级复审', '市级终审', '双端公示', '签发归档']" :key="label" :aria-current="stageMap[c.current_stage]?.step === idx + 1 ? 'step' : undefined" class="min-w-0 space-y-1.5">
               <div
                 class="h-1.5 rounded-full transition-colors"
-                :class="(stageMap[c.current_stage]?.step || 0) >= idx + 1 ? 'bg-[#0071E3]' : 'bg-[#E8E8ED]'"
+                :class="(stageMap[c.current_stage]?.step || 0) >= idx + 1 ? 'bg-[#08644d]' : 'bg-[#e0e9df]'"
               ></div>
-              <div class="text-[10px] sm:text-[11px] text-center truncate" :class="(stageMap[c.current_stage]?.step || 0) >= idx + 1 ? 'text-[#1D1D1F] font-medium' : 'text-[#86868B]'">
+              <div class="text-[10px] sm:text-xs text-center leading-snug" :class="(stageMap[c.current_stage]?.step || 0) >= idx + 1 ? 'text-[#173d2e] font-semibold' : 'text-[#526659]'">
                 {{ label }}
               </div>
-            </div>
-          </div>
+            </li>
+          </ol>
 
-          <div v-if="aiOpinions[c.id]" class="p-4 rounded-2xl bg-[#F5F5F7] border-l-4 border-l-[#0071E3] text-xs space-y-1.5">
+          <div v-if="aiOpinions[c.id]" class="p-4 rounded-md bg-[#f5f8f3] border border-[#e0e9df] text-xs space-y-1.5">
             <div class="text-[11px] text-[#86868B] flex justify-between">
               <span class="font-semibold text-[#1D1D1F]">联审核查与调解参考文书</span>
               <span class="tabular-nums">{{ aiOpinions[c.id].latencyMs }}ms</span>
@@ -302,12 +300,12 @@ onMounted(() => loadCases());
         </div>
 
         <!-- Dispute Mediation & Arbitration -->
-        <div class="apple-card p-6 space-y-4">
+        <div class="apple-card p-4 sm:p-6 space-y-4">
           <div class="flex items-center gap-2">
             <Scale class="w-4 h-4 text-[#1D1D1F]" />
-            <h3 class="font-semibold text-[15px] text-[#1D1D1F]">公示异议调解与仲裁衔接</h3>
+            <h3 class="work-panel-title">公示异议与调解</h3>
           </div>
-          <div v-for="d in disputes" :key="d.id" class="p-4 rounded-2xl bg-[#F5F5F7] text-xs space-y-2">
+          <div v-for="d in disputes" :key="d.id" class="border-t border-[#e0e9df] pt-4 text-xs space-y-2">
             <div class="flex flex-wrap justify-between items-center gap-2">
               <div class="font-medium text-[#1D1D1F]">
                 {{ d.case_no }} · 异议人 {{ d.complainant_name }}（{{ d.complainant_phone }}）
@@ -321,13 +319,13 @@ onMounted(() => loadCases());
               {{ d.mediation_note }}
               <span v-if="d.arbitration_dock_no" class="text-[#0071E3] font-mono">（立案号 {{ d.arbitration_dock_no }}）</span>
             </div>
-            <div v-if="d.status === 'open'" class="flex gap-2 pt-1">
+            <div v-if="d.status === 'open'" class="flex flex-wrap gap-2 pt-1">
               <button @click="resolveDispute(d, 'mediate_close')" class="apple-btn-primary py-1.5 text-xs">在线调解结案</button>
               <button @click="resolveDispute(d, 'escalate_arbitration')" class="apple-btn-secondary bg-white py-1.5 text-xs">转交区级仲裁庭</button>
             </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
 
     <CertificateModal :cert="activeCert" @close="activeCert = null" />

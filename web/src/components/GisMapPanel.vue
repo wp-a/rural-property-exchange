@@ -177,7 +177,7 @@ function renderOverlays() {
           <span>${item.category}</span>
           <span class="font-medium text-[#1d1d1f] tabular-nums">${item.area_mu} 亩</span>
         </div>
-        <div class="text-[#0071e3] font-semibold text-[13.5px] tabular-nums">${priceStr}</div>
+        <div class="text-[#08644d] font-semibold text-sm tabular-nums">${priceStr}</div>
         ${
           hasUnpaid
             ? '<div class="text-[#ff3b30] text-[11px] font-medium bg-[#ff3b30]/10 px-2.5 py-1 rounded-lg">存在临近截止未缴保证金记录</div>'
@@ -186,10 +186,10 @@ function renderOverlays() {
         <div class="flex gap-2 pt-1">
           ${
             item.code
-              ? '<button data-act="enroll" class="flex-1 py-1.5 bg-[#0071e3] text-white rounded-full font-medium hover:bg-[#0077ed] transition">项目详情</button>'
+              ? '<button data-act="enroll" class="flex-1 py-2 bg-[#08644d] text-white rounded-md font-medium hover:bg-[#07573f] transition">项目详情</button>'
               : ''
           }
-          <button data-act="3d" class="flex-1 py-1.5 bg-[#f5f5f7] text-[#1d1d1f] border border-black/10 rounded-full font-medium hover:bg-[#e8e8ed] transition">三维地形</button>
+          <button data-act="3d" class="flex-1 py-2 bg-[#f3f8f3] text-[#234738] border border-[#c9dbcf] rounded-md font-medium hover:bg-[#e7f2eb] transition">三维地形</button>
         </div>
       `;
 
@@ -252,17 +252,17 @@ function renderOverlays() {
           <div class="text-[#6e6e73]">${sc.address}</div>
           <div class="tabular-nums font-medium">${sc.phone}</div>
           <div class="text-[11px] text-[#86868b]">${sc.work_hours}</div>
-          <a target="_blank" href="https://uri.amap.com/marker?position=${sc.lng},${sc.lat}&name=${encodeURIComponent(sc.name)}" class="inline-block pt-1 text-[#0071e3] font-medium hover:underline">路线导航 ↗</a>
+          <a target="_blank" href="https://uri.amap.com/marker?position=${sc.lng},${sc.lat}&name=${encodeURIComponent(sc.name)}" class="inline-block pt-1 text-[#08644d] font-medium hover:underline">路线导航 ↗</a>
         </div>`
       )
       .addTo(geoGroup);
   }
 
   if (!hasFittedInitial && boundsPts.length >= 2) {
-    map.fitBounds(L.latLngBounds(boundsPts).pad(0.22));
+    map.fitBounds(L.latLngBounds(boundsPts).pad(0.22), { animate: false });
     hasFittedInitial = true;
   } else if (!hasFittedInitial && boundsPts.length === 1) {
-    map.setView(boundsPts[0], 14);
+    map.setView(boundsPts[0], 14, { animate: false });
     hasFittedInitial = true;
   }
 }
@@ -309,20 +309,20 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="relative rounded-[24px] overflow-hidden shadow-[0_8px_28px_-6px_rgba(15,23,42,0.08)]"
-    :class="darkTheme ? 'border border-white/10 bg-[#141417]' : 'border border-black/[0.06] bg-[#E8E8ED]'"
+    class="civic-map relative overflow-hidden rounded-lg border"
+    :class="darkTheme ? 'border-[#375847] bg-[#162d22]' : 'border-[#c9dbcf] bg-[#e6eee7]'"
   >
     <div ref="mapEl" :class="[heightClass || 'h-[440px]', isDrawing ? 'cursor-crosshair' : '']" class="w-full z-0"></div>
 
     <!-- 手绘测亩浮层工具条 -->
     <div
       v-if="enableDraw"
-      class="absolute bottom-12 left-2.5 sm:bottom-auto sm:top-3.5 sm:left-14 z-[500] flex items-center gap-1.5 bg-white/92 backdrop-blur-xl rounded-full shadow-[0_6px_20px_rgba(0,0,0,0.12)] border border-black/[0.06] px-2 py-1 text-xs max-w-[calc(100%-20px)]"
+      class="absolute bottom-12 left-2.5 z-[500] flex max-w-[calc(100%-20px)] items-center gap-1.5 rounded-md border border-[#c9dbcf] bg-white p-1 text-xs shadow-sm"
     >
       <button
         v-if="!isDrawing"
         @click="startDraw"
-        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1D1D1F] text-white font-medium hover:bg-[#2C2C2E] transition"
+        class="inline-flex min-h-8 items-center gap-1.5 px-3 rounded bg-[#08644d] text-white font-medium hover:bg-[#07573f]"
       >
         <PenTool class="w-3.5 h-3.5" />
         <span>手绘宗地边界</span>
@@ -334,51 +334,50 @@ onBeforeUnmount(() => {
         </span>
         <button
           @click="finishDraw"
-          class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full bg-[#0071E3] text-white font-medium hover:bg-[#0077ED] transition shrink-0"
+          class="inline-flex min-h-8 items-center gap-1 px-2.5 sm:px-3 rounded bg-[#08644d] text-white font-medium hover:bg-[#07573f] shrink-0"
         >
           <Check class="w-3.5 h-3.5" />
           <span>闭合</span>
         </button>
-        <button @click="clearDraw" class="p-1 rounded-full hover:bg-black/5 text-[#6E6E73] shrink-0">
+        <button @click="clearDraw" aria-label="取消绘制宗地边界" class="p-2 rounded hover:bg-[#eef5ed] text-[#385d46] shrink-0">
           <X class="w-3.5 h-3.5" />
         </button>
       </template>
     </div>
 
-    <!-- Apple Maps 风格图层分段切换器 -->
-    <div class="absolute top-2.5 sm:top-3.5 right-2.5 sm:right-3.5 z-[500] bg-white/90 backdrop-blur-xl rounded-full shadow-[0_6px_20px_rgba(0,0,0,0.12)] border border-black/[0.06] p-1 flex text-[11.5px] sm:text-[12px]">
+    <div role="group" aria-label="地图图层与视角" class="absolute top-2.5 right-2.5 z-[500] flex rounded-md border border-[#c9dbcf] bg-white p-1 text-xs shadow-sm">
       <button
         @click="baseMode = 'sat'"
-        :class="baseMode === 'sat' ? 'bg-[#1D1D1F] text-white shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-        class="px-2.5 sm:px-3 py-1 rounded-full font-medium transition-all"
+        :aria-pressed="baseMode === 'sat'"
+        class="map-tool"
       >
         <span class="sm:hidden">卫星</span><span class="hidden sm:inline">卫星影像</span>
       </button>
       <button
         @click="baseMode = 'vec'"
-        :class="baseMode === 'vec' ? 'bg-[#1D1D1F] text-white shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-        class="px-2.5 sm:px-3 py-1 rounded-full font-medium transition-all"
+        :aria-pressed="baseMode === 'vec'"
+        class="map-tool"
       >
         <span class="sm:hidden">标准</span><span class="hidden sm:inline">标准地图</span>
       </button>
       <button
         @click="showHeatmap = !showHeatmap"
-        :class="showHeatmap ? 'bg-[#FF3B30] text-white shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-        class="px-2.5 sm:px-3 py-1 rounded-full font-medium transition-all"
+        :aria-pressed="showHeatmap"
+        class="map-tool"
       >
         <span class="sm:hidden">热力</span><span class="hidden sm:inline">热力图层</span>
       </button>
       <button
         @click="resetFullView"
         title="复位全域视角"
-        class="px-2 sm:px-2.5 py-1 rounded-full text-[#6E6E73] hover:text-[#1D1D1F] transition-all flex items-center"
+        aria-label="复位全域视角"
+        class="map-tool flex items-center"
       >
         <Compass class="w-3.5 h-3.5" />
       </button>
     </div>
 
-    <!-- 底部极简毛玻璃图例 -->
-    <div class="absolute bottom-2.5 sm:bottom-3.5 left-2.5 sm:left-3.5 max-w-[calc(100%-20px)] z-[500] bg-[#141417]/82 backdrop-blur-xl text-white/92 text-[10.5px] sm:text-[11px] px-3 sm:px-3.5 py-1.5 rounded-full flex flex-nowrap overflow-x-auto no-scrollbar whitespace-nowrap gap-3 sm:gap-3.5 items-center border border-white/12 shadow-lg">
+    <div aria-label="宗地图例" class="absolute bottom-2.5 left-2.5 max-w-[calc(100%-20px)] z-[500] bg-[#153a2b]/95 text-white text-[11px] px-2.5 py-1.5 rounded-md flex flex-nowrap overflow-x-auto no-scrollbar whitespace-nowrap gap-2.5 items-center">
       <span class="flex items-center gap-1.5 shrink-0"><i class="w-2 h-2 rounded-full bg-[#0071e3] inline-block"></i>农地</span>
       <span class="flex items-center gap-1.5 shrink-0"><i class="w-2 h-2 rounded-full bg-[#30d158] inline-block"></i>林权</span>
       <span class="flex items-center gap-1.5 shrink-0"><i class="w-2 h-2 rounded-full bg-[#ff9f0a] inline-block"></i>宅基地/回建房</span>
@@ -388,9 +387,22 @@ onBeforeUnmount(() => {
 
     <!-- 实时 CGCS2000 经纬坐标浮标 -->
     <div
-      class="hidden sm:flex absolute bottom-7 right-3.5 z-[500] bg-[#141417]/75 backdrop-blur-xl text-white/85 font-mono text-[10.5px] tabular-nums px-3 py-1 rounded-full border border-white/10"
+      class="hidden sm:flex absolute top-16 right-2.5 z-[500] bg-[#153a2b]/90 text-white font-mono text-[11px] tabular-nums px-2 py-1 rounded-md"
     >
       {{ cursorCoord }}
     </div>
   </div>
 </template>
+
+<style scoped>
+.map-tool {
+  @apply inline-flex min-h-8 items-center rounded px-2.5 font-medium text-[#355746] hover:bg-[#eaf3ec];
+}
+.map-tool[aria-pressed="true"] {
+  @apply bg-[#08644d] text-white;
+}
+.civic-map :deep(.leaflet-popup-content-wrapper) {
+  border-radius: 0.5rem;
+  border: 1px solid #c9dbcf;
+}
+</style>

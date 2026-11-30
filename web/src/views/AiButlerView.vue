@@ -145,81 +145,83 @@ onMounted(() => initData());
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div>
-      <h1 class="text-2xl font-semibold tracking-tight text-[#1D1D1F]">材料合规预审与标准合同</h1>
-      <p class="text-xs text-[#86868B] mt-0.5">覆盖 12 类法定产权交易场景要件核对、容缺识别、空间坐标自动回填与电子签章</p>
-    </div>
+  <div class="space-y-5 sm:space-y-7">
+    <header class="border-b border-[#dce5dc] pb-5">
+      <h1 class="work-title">材料预审与合同</h1>
+      <p class="work-subtitle">按交易类型核对所需材料，生成可编辑的标准合同。</p>
+    </header>
 
     <div class="grid lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-      <!-- Left: 12-Scenario Checklist & Substantive Review -->
-      <div class="lg:col-span-5 apple-card p-5 sm:p-6 space-y-5 text-xs">
+      <section aria-labelledby="material-review-title" class="min-w-0 lg:col-span-5 apple-card p-4 sm:p-6 space-y-5 text-sm">
+        <h2 id="material-review-title" class="work-panel-title">交易材料清单</h2>
         <div>
-          <label class="text-[#86868B] font-medium block mb-1.5">选择业务场景</label>
-          <select v-model="selectedCode" @change="onScenarioChange" class="apple-input font-medium text-[13.5px]">
+          <label for="material-scenario" class="font-medium block mb-1.5">业务场景</label>
+          <select id="material-scenario" v-model="selectedCode" @change="onScenarioChange" class="apple-input font-medium text-[13.5px]">
             <option v-for="s in scenarios" :key="s.code" :value="s.code">{{ s.name }}</option>
           </select>
-          <div v-if="currentScenario" class="text-[11.5px] text-[#86868B] mt-2">
+          <div v-if="currentScenario" class="text-xs text-[#526659] mt-2">
             {{ currentScenario.lawBasis }} · 承诺时限 {{ currentScenario.slaDays }} 个工作日
           </div>
         </div>
 
-        <div v-if="currentScenario" class="space-y-2">
-          <div class="text-[#86868B] font-medium">已备齐要件勾选</div>
+        <fieldset v-if="currentScenario" class="min-w-0">
+          <legend class="pb-2 font-semibold text-[#173d2e]">勾选已备齐的材料</legend>
           <label
             v-for="doc in currentScenario.requiredDocs"
             :key="doc.key"
-            class="flex items-start gap-2.5 p-3 rounded-2xl bg-[#F5F5F7]/70 hover:bg-[#F5F5F7] cursor-pointer transition"
+            class="flex items-start gap-2.5 border-t border-[#e0e9df] px-2 py-3 hover:bg-[#f5f8f3] cursor-pointer"
           >
-            <input type="checkbox" :value="doc.key" v-model="checkedDocs" @change="runAudit" class="mt-0.5 accent-[#0071E3]" />
-            <div>
+            <input type="checkbox" :value="doc.key" v-model="checkedDocs" @change="runAudit" class="mt-0.5 h-4 w-4 shrink-0 accent-[#08644d]" />
+            <div class="min-w-0">
               <div class="font-medium text-[#1D1D1F]">
                 {{ doc.name }}
-                <span :class="doc.critical ? 'text-[#D92D20]' : 'text-[#86868B]'" class="text-[11px] ml-1">
+                <span :class="doc.critical ? 'text-[#a02219]' : 'text-[#526659]'" class="text-xs ml-1">
                   {{ doc.critical ? '必交' : '可容缺' }}
                 </span>
               </div>
-              <div class="text-[11px] text-[#86868B] mt-0.5">{{ doc.templateHint }}</div>
+              <div class="text-xs text-[#526659] mt-0.5">{{ doc.templateHint }}</div>
             </div>
           </label>
-        </div>
+        </fieldset>
 
-        <div v-if="auditResult" class="space-y-3">
+        <div role="status">
           <div
+            v-if="auditResult"
             :class="{
               'bg-[#EAF7EE] text-[#1D8348]': auditResult.verdict === 'pass',
               'bg-[#FFF4E5] text-[#B45309]': auditResult.verdict === 'tolerance_pass',
               'bg-[#FEECEC] text-[#D92D20]': auditResult.verdict === 'reject',
             }"
-            class="p-4 rounded-2xl font-medium leading-relaxed"
+            class="p-3 rounded-md text-sm font-medium leading-relaxed"
           >
             <div>要件齐备率 {{ auditResult.completenessScore }}% · {{ auditResult.summary }}</div>
           </div>
         </div>
 
-        <!-- Substantive & Scan Check -->
-        <div class="pt-3 border-t border-black/[0.06] space-y-3">
-          <div class="font-semibold text-[13px] text-[#1D1D1F]">实质内容与证照扫描件复核</div>
+        <div class="pt-4 border-t border-[#e0e9df] space-y-3">
+          <h3 class="text-sm font-semibold text-[#173d2e]">说明与证照复核</h3>
+          <label for="material-notes" class="block text-sm">项目说明</label>
           <textarea
+            id="material-notes"
             v-model="materialNotes"
             rows="3"
             placeholder="填写项目用途说明、表决情况或粘贴合同摘要..."
             class="apple-input resize-none"
           ></textarea>
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="apple-btn-secondary py-1.5 text-xs cursor-pointer">
+            <label class="apple-btn-secondary py-1.5 text-xs cursor-pointer relative focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#08644d]">
               <Upload class="w-3.5 h-3.5" />
               <span>上传证照扫描件</span>
-              <input type="file" accept="image/*" @change="onImagePicked" class="hidden" />
+              <input type="file" accept="image/*" @change="onImagePicked" class="sr-only" />
             </label>
             <span v-if="uploadedImageName" class="text-[11px] text-[#1D8348] truncate max-w-[140px]">{{ uploadedImageName }}</span>
-            <button @click="runSubstantiveReview" :disabled="deepLoading" class="apple-btn-dark py-1.5 text-xs ml-auto">
-              <Sparkles class="w-3.5 h-3.5 text-[#64D2FF]" />
+            <button @click="runSubstantiveReview" :disabled="deepLoading" class="apple-btn-primary py-1.5 text-xs ml-auto">
+              <Sparkles class="w-3.5 h-3.5" />
               <span>{{ deepLoading ? '正在复核...' : '智能合规复核' }}</span>
             </button>
           </div>
 
-          <div v-if="deepReviewResult" class="p-4 rounded-2xl bg-[#F5F5F7] text-[#1D1D1F] leading-relaxed whitespace-pre-wrap text-[12px]">
+          <div v-if="deepReviewResult" class="p-4 rounded-md bg-[#f5f8f3] text-[#173d2e] leading-relaxed whitespace-pre-wrap break-words text-sm">
             {{ deepReviewResult.text }}
           </div>
 
@@ -228,16 +230,15 @@ onMounted(() => initData());
             <span>导出补正指引与核查单</span>
           </button>
         </div>
-      </div>
+      </section>
 
-      <!-- Right: Pages-style Contract Studio -->
-      <div class="lg:col-span-7 apple-card p-5 sm:p-6 space-y-5 text-xs">
+      <section aria-labelledby="contract-title" class="min-w-0 lg:col-span-7 apple-card p-4 sm:p-6 space-y-5 text-sm">
         <div class="flex flex-wrap justify-between items-center gap-2">
-          <div>
-            <h3 class="font-semibold text-[15px] text-[#1D1D1F]">标准合同自动填充与签章工作台</h3>
-            <span class="font-mono text-[11px] text-[#86868B]">{{ generatedNo }}</span>
+          <div class="min-w-0">
+            <h2 id="contract-title" class="work-panel-title">标准合同</h2>
+            <span v-if="generatedNo" class="text-xs tabular-nums text-[#526659] break-words">合同编号 {{ generatedNo }}</span>
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <button @click="buildTemplate" class="apple-btn-secondary py-1.5 text-xs">
               <RefreshCw class="w-3.5 h-3.5" />
               <span>重置正文</span>
@@ -249,45 +250,51 @@ onMounted(() => initData());
           </div>
         </div>
 
-        <div class="grid sm:grid-cols-3 gap-3 bg-[#F5F5F7] p-4 rounded-[20px]">
-          <div>
-            <label class="text-[11px] text-[#86868B] block mb-1">关联确权宗地</label>
-            <select v-model="tplForm.parcelId" @change="buildTemplate" class="apple-input bg-white py-1.5">
+        <div class="grid sm:grid-cols-2 gap-3 bg-[#f5f8f3] border border-[#e0e9df] p-3 sm:p-4 rounded-md">
+          <div class="min-w-0 sm:col-span-2">
+            <label for="contract-parcel" class="block mb-1">关联确权宗地</label>
+            <select id="contract-parcel" v-model="tplForm.parcelId" @change="buildTemplate" class="apple-input bg-white">
               <option v-for="p in parcels" :key="p.id" :value="p.id">{{ p.title }}</option>
             </select>
           </div>
           <div>
-            <label class="text-[11px] text-[#86868B] block mb-1">受让方名称</label>
-            <input v-model="tplForm.transferee" @change="buildTemplate" class="apple-input bg-white py-1.5" />
+            <label for="contract-recipient" class="block mb-1">受让方名称</label>
+            <input id="contract-recipient" v-model="tplForm.transferee" @change="buildTemplate" class="apple-input bg-white" />
           </div>
           <div>
-            <label class="text-[11px] text-[#86868B] block mb-1">成交金额(元)</label>
-            <input v-model.number="tplForm.amount" type="number" @change="buildTemplate" class="apple-input bg-white py-1.5 tabular-nums" />
+            <label for="contract-amount" class="block mb-1">成交金额（元）</label>
+            <input id="contract-amount" v-model.number="tplForm.amount" type="number" @change="buildTemplate" class="apple-input bg-white tabular-nums" />
           </div>
-          <div class="sm:col-span-3">
-            <label class="text-[11px] text-[#86868B] block mb-1">政务电子签章通道</label>
-            <select v-model="tplForm.sealCode" @change="buildTemplate" class="apple-input bg-white py-1.5">
+          <div class="min-w-0 sm:col-span-2">
+            <label for="contract-seal" class="block mb-1">电子签章通道</label>
+            <select id="contract-seal" v-model="tplForm.sealCode" @change="buildTemplate" class="apple-input bg-white">
               <option v-for="ss in sealSystems" :key="ss.code" :value="ss.code">{{ ss.name }}</option>
             </select>
           </div>
-          <div class="sm:col-span-3 pt-2 border-t border-black/[0.06] flex flex-col sm:flex-row gap-2">
-            <input v-model="tplForm.customDemand" placeholder="输入双方补充交易约定，自动拟定合同专款..." class="apple-input bg-white py-1.5 flex-1" />
-            <button @click="generateAndInjectCustomClauses" :disabled="draftingClauses" class="apple-btn-dark py-2 sm:py-1.5 shrink-0">
-              <Sparkles class="w-3.5 h-3.5 text-[#64D2FF]" />
+          <div class="sm:col-span-2 pt-3 border-t border-[#e0e9df]">
+            <label for="contract-terms" class="block mb-1">补充交易约定</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+            <input id="contract-terms" v-model="tplForm.customDemand" placeholder="填写双方补充约定" class="apple-input bg-white flex-1" />
+            <button @click="generateAndInjectCustomClauses" :disabled="draftingClauses" class="apple-btn-secondary py-2 sm:py-1.5 shrink-0">
+              <Sparkles class="w-3.5 h-3.5" />
               <span>{{ draftingClauses ? '拟定中...' : '拟定补充条款' }}</span>
             </button>
+            </div>
           </div>
         </div>
 
-        <!-- Paper Sheet Canvas -->
-        <div class="bg-[#F5F5F7]/90 p-4 md:p-5 rounded-[22px] border border-black/[0.04]">
+        <div class="min-w-0">
+          <h3 id="contract-preview-title" class="mb-2 font-semibold text-[#173d2e]">合同正文</h3>
           <div
             contenteditable="true"
-            class="bg-white rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.06)] border border-black/[0.05] max-h-[500px] overflow-y-auto p-4 md:p-6 focus:outline-none focus:ring-2 focus:ring-[#0071E3]/30"
+            role="textbox"
+            aria-multiline="true"
+            aria-labelledby="contract-preview-title"
+            class="bg-[#fcfaf4] rounded-md border border-[#e6decc] min-h-32 max-h-[500px] overflow-auto break-words p-3 sm:p-5 focus:outline-none focus:ring-2 focus:ring-[#08644d]/45"
             v-html="generatedHtml"
           ></div>
         </div>
-      </div>
+      </section>
     </div>
   </div>
 </template>

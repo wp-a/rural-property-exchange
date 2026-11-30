@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { X, RotateCcw, Box } from 'lucide-vue-next';
+import { RotateCcw } from 'lucide-vue-next';
+import CivicDialog from './CivicDialog.vue';
 
 const props = defineProps<{
   parcel: any | null;
@@ -202,26 +203,9 @@ onBeforeUnmount(() => cancelAnimationFrame(rafId));
 </script>
 
 <template>
-  <Transition name="fade">
-    <div v-if="parcel" class="fixed inset-0 z-[1000] bg-black/45 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto" @click.self="emit('close')">
-      <div class="bg-white rounded-[24px] sm:rounded-[28px] max-w-3xl w-full my-auto overflow-hidden shadow-[0_28px_72px_rgba(0,0,0,0.24)] border border-black/[0.06]">
-        <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-black/[0.06] flex justify-between items-center gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-8 h-8 rounded-full bg-[#F5F5F7] flex items-center justify-center text-[#1D1D1F] shrink-0">
-              <Box class="w-4 h-4" />
-            </div>
-            <div class="min-w-0">
-              <div class="text-[11px] text-[#86868B] font-medium">三维宗地空间模型 · 触控旋转</div>
-              <div class="font-semibold text-[14px] sm:text-[15px] text-[#1D1D1F] truncate">{{ parcel.title }}</div>
-            </div>
-          </div>
-          <button @click="emit('close')" class="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] flex items-center justify-center text-[#6E6E73] shrink-0 transition">
-            <X class="w-4 h-4" />
-          </button>
-        </div>
-
-        <div class="p-4 sm:p-6 grid md:grid-cols-3 gap-4 sm:gap-5">
-          <div class="md:col-span-2 relative">
+  <CivicDialog v-if="parcel" title="三维宗地空间模型" :detail="parcel.title" @close="emit('close')">
+        <div class="min-h-0 overflow-y-auto p-3 sm:p-5 grid md:grid-cols-[3fr_2fr] gap-4">
+          <div class="relative self-start">
             <canvas
               ref="canvasEl"
               @mousedown="onDown"
@@ -231,29 +215,31 @@ onBeforeUnmount(() => cancelAnimationFrame(rafId));
               @touchstart.passive="onTouchStart"
               @touchmove.prevent="onTouchMove"
               @touchend="onUp"
-              class="w-full aspect-[54/34] rounded-[18px] sm:rounded-[20px] cursor-grab active:cursor-grabbing shadow-inner touch-none"
+              aria-label="可拖动旋转的三维宗地模型"
+              class="w-full aspect-[54/34] rounded-md cursor-grab active:cursor-grabbing touch-none"
             ></canvas>
             <button
               @click="autoRotate = !autoRotate"
-              class="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-white text-[11px] border border-white/15 hover:bg-white/25 inline-flex items-center gap-1 transition"
+              :aria-pressed="autoRotate"
+              class="absolute bottom-2 right-2 px-3 py-1.5 rounded-md bg-[#164636] text-white text-xs border border-white/35 hover:bg-[#08644d] inline-flex items-center gap-1.5"
             >
               <RotateCcw class="w-3 h-3" />
               <span>{{ autoRotate ? '暂停环绕' : '自动环绕' }}</span>
             </button>
           </div>
 
-          <div class="space-y-3.5 text-xs bg-[#F5F5F7] p-5 rounded-[20px] flex flex-col justify-between">
+          <div class="space-y-3.5 text-sm bg-[#f3f7f2] border border-[#d9e5da] p-4 rounded-lg flex flex-col justify-between">
             <div class="space-y-3">
               <div>
                 <div class="text-[#86868B] text-[11px]">权属证书编号</div>
                 <div class="font-semibold text-[#1D1D1F] mt-0.5">{{ parcel.cert_no }}</div>
               </div>
               <div class="grid grid-cols-2 gap-2.5">
-                <div class="bg-white p-3 rounded-2xl border border-black/[0.04]">
+                <div class="bg-white p-3 rounded-md border border-[#dce6de]">
                   <div class="text-[#86868B] text-[11px]">核定面积</div>
                   <div class="font-semibold text-base text-[#1D1D1F] tabular-nums mt-0.5">{{ parcel.area_mu }} 亩</div>
                 </div>
-                <div class="bg-white p-3 rounded-2xl border border-black/[0.04]">
+                <div class="bg-white p-3 rounded-md border border-[#dce6de]">
                   <div class="text-[#86868B] text-[11px]">平均高程</div>
                   <div class="font-semibold text-base text-[#1D1D1F] tabular-nums mt-0.5">{{ parcel.elevation_m || 120 }} m</div>
                 </div>
@@ -272,7 +258,5 @@ onBeforeUnmount(() => cancelAnimationFrame(rafId));
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  </Transition>
+  </CivicDialog>
 </template>

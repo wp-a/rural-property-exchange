@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { ShieldCheck, Printer, X, Send } from 'lucide-vue-next';
+import { ShieldCheck, Printer, Send } from 'lucide-vue-next';
+import CivicDialog from './CivicDialog.vue';
 import { apiGet, apiPost } from '../api/client';
 import { showToast } from '../stores/session';
 
@@ -39,12 +40,9 @@ function printCert() {
 </script>
 
 <template>
-  <Transition name="fade">
-    <div v-if="cert" class="fixed inset-0 z-[1000] bg-black/45 backdrop-blur-md flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto" @click.self="emit('close')">
-      <div class="bg-white rounded-[22px] sm:rounded-[28px] max-w-3xl w-full my-auto shadow-[0_24px_64px_rgba(0,0,0,0.22)] border border-black/[0.06] p-4 sm:p-6 md:p-8">
-        <div class="no-print flex flex-wrap justify-between items-center gap-2 mb-4 sm:mb-5">
-          <div class="text-xs text-[#86868B] font-medium">电子证照档案预览</div>
-          <div class="flex items-center gap-1.5 sm:gap-2">
+  <CivicDialog v-if="cert" title="电子证照档案" :detail="cert.cert_no" printable @close="emit('close')">
+      <div class="min-h-0 overflow-y-auto p-3 sm:p-6 print:overflow-visible print:p-0">
+        <div class="no-print mb-4 flex flex-wrap items-center gap-2">
             <button @click="verifyOnline" class="apple-btn-secondary py-1.5 px-2.5 sm:px-3.5 text-xs">
               <ShieldCheck class="w-3.5 h-3.5 text-[#1D8348]" />
               <span>指纹验真</span>
@@ -53,24 +51,23 @@ function printCert() {
               <Printer class="w-3.5 h-3.5" />
               <span>打印/PDF</span>
             </button>
-            <button @click="emit('close')" class="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] flex items-center justify-center text-[#6E6E73]">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
         </div>
 
-        <div v-if="verifyMsg" class="no-print mb-4 px-4 py-2.5 rounded-2xl bg-[#EAF7EE] text-[#1D8348] text-xs font-medium flex items-center gap-2">
+        <div v-if="verifyMsg" role="status" class="no-print mb-4 px-4 py-2.5 rounded-md bg-[#eaf5ed] text-[#126043] text-sm flex items-center gap-2">
           <ShieldCheck class="w-4 h-4 shrink-0" />
           <span>{{ verifyMsg }}</span>
         </div>
 
-        <div v-if="deliveryReceipt" class="no-print mb-4 px-4 py-2.5 rounded-2xl bg-[#0071E3]/[0.08] text-[#0071E3] text-xs font-medium">
+        <div v-if="deliveryReceipt" role="status" class="no-print mb-4 px-4 py-2.5 rounded-md bg-[#eaf5ed] text-[#126043] text-sm">
           {{ deliveryReceipt }}
         </div>
 
-        <div v-if="cert.id" class="no-print mb-5 p-3 rounded-2xl bg-[#F5F5F7] flex flex-wrap items-center justify-between gap-2 text-xs">
-          <input v-model="mailAddr" placeholder="如需纸质证照邮寄送达，填写收件地址..." class="apple-input bg-white py-1.5 flex-1 min-w-[200px]" />
-          <div class="flex gap-2">
+        <div v-if="cert.id" class="no-print mb-4 grid gap-2 rounded-lg border border-[#d8e4da] bg-[#f4f8f3] p-3">
+          <label class="grid gap-1.5 text-sm font-medium text-[#234738]">
+            纸质证照收件地址
+            <input v-model="mailAddr" placeholder="填写详细收件地址" class="apple-input min-w-0 bg-white" />
+          </label>
+          <div class="flex flex-wrap gap-2">
             <button @click="submitDelivery('electronic')" class="apple-btn-secondary bg-white py-1.5 text-xs">政务网电子归档送达</button>
             <button @click="submitDelivery('mail')" class="apple-btn-dark py-1.5 text-xs">
               <Send class="w-3 h-3" />
@@ -127,6 +124,5 @@ function printCert() {
           </div>
         </div>
       </div>
-    </div>
-  </Transition>
+  </CivicDialog>
 </template>

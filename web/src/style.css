@@ -3,13 +3,21 @@
 @tailwind utilities;
 
 :root {
-  --apple-bg: #f5f5f7;
-  --apple-card: #ffffff;
-  --apple-ink: #1d1d1f;
-  --apple-secondary: #6e6e73;
-  --apple-tertiary: #86868b;
-  --apple-blue: #0071e3;
-  --apple-blue-hover: #0077ed;
+  --portal-green: #08644d;
+  --portal-ink: #17392e;
+  --portal-muted: #536b5e;
+  --portal-border: #d8e3da;
+  --portal-tint: #edf5ef;
+  --portal-paper: #f5f6f2;
+  --portal-header-height: 54px;
+  font-synthesis: none;
+}
+
+@media (min-width: 640px) {
+  :root { --portal-header-height: 58px; }
+}
+@media (min-width: 1280px) {
+  :root { --portal-header-height: 104px; }
 }
 
 html {
@@ -21,17 +29,20 @@ html {
 body {
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
-  background-color: var(--apple-bg);
-  background-image:
-    radial-gradient(at 12% 0%, rgba(0, 113, 227, 0.045) 0px, transparent 52%),
-    radial-gradient(at 88% 4%, rgba(29, 131, 72, 0.035) 0px, transparent 48%),
-    radial-gradient(at 50% 100%, rgba(0, 0, 0, 0.02) 0px, transparent 55%);
-  background-attachment: fixed;
-  color: var(--apple-ink);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+  background: var(--portal-paper);
+  color: var(--portal-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  letter-spacing: -0.012em;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--portal-green);
+  outline-offset: 2px;
+}
+
+input[type="range"], input[type="checkbox"], input[type="radio"] {
+  accent-color: var(--portal-green);
 }
 
 /* Prevent iOS Safari / WeChat auto-zoom on form focus while preserving desktop typography */
@@ -79,112 +90,102 @@ body {
 }
 
 @layer components {
+  .work-title {
+    color: var(--portal-ink);
+    font: 700 clamp(1.5rem, 2.4vw, 2.25rem)/1.25 "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+    overflow-wrap: anywhere;
+  }
+
+  .work-subtitle {
+    margin-top: 0.4rem;
+    color: var(--portal-muted);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  .work-panel-title {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    color: var(--portal-ink);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .work-panel-title::before {
+    content: '';
+    width: 0.25rem;
+    height: 1em;
+    flex-shrink: 0;
+    border-radius: 2px;
+    background: #198365;
+  }
+
   .apple-card {
     min-width: 0;
     max-width: 100%;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: saturate(160%) blur(18px);
-    -webkit-backdrop-filter: saturate(160%) blur(18px);
-    border-radius: 22px;
-    border: 1px solid rgba(0, 0, 0, 0.058);
-    box-shadow:
-      0 1px 2px rgba(0, 0, 0, 0.02),
-      0 10px 30px -8px rgba(15, 23, 42, 0.048),
-      inset 0 1px 0 rgba(255, 255, 255, 0.92);
-    transition:
-      transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 0.25s ease;
+    background: white;
+    border: 1px solid var(--portal-border);
+    border-radius: 0.75rem;
   }
 
-  @media (min-width: 640px) {
-    .apple-card {
-      border-radius: 24px;
-    }
-  }
-
-  .apple-card-hover {
-    @apply sm:hover:-translate-y-[2px];
-  }
   .apple-card-hover:hover {
-    border-color: rgba(0, 113, 227, 0.22);
-    box-shadow:
-      0 2px 6px rgba(0, 0, 0, 0.025),
-      0 18px 42px -10px rgba(15, 23, 42, 0.085),
-      inset 0 1px 0 rgba(255, 255, 255, 0.98);
-  }
-
-  .apple-hero-surface {
-    background:
-      linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(250, 250, 252, 0.9) 100%);
-    backdrop-filter: saturate(180%) blur(24px);
-    -webkit-backdrop-filter: saturate(180%) blur(24px);
-    border-radius: 24px;
-    border: 1px solid rgba(0, 0, 0, 0.06);
-    box-shadow:
-      0 2px 4px rgba(0, 0, 0, 0.02),
-      0 20px 48px -14px rgba(15, 23, 42, 0.065),
-      inset 0 1px 0 #ffffff;
-  }
-
-  @media (min-width: 640px) {
-    .apple-hero-surface {
-      border-radius: 28px;
-    }
-  }
-
-  .apple-glass {
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: saturate(190%) blur(24px);
-    -webkit-backdrop-filter: saturate(190%) blur(24px);
+    border-color: #99b8a6;
   }
 
   .apple-segmented {
-    @apply inline-flex items-center p-1 rounded-[13px] gap-0.5 max-w-full overflow-x-auto;
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-    background: rgba(232, 232, 237, 0.78);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
-  }
-  .apple-segmented::-webkit-scrollbar {
-    display: none;
+    @apply inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border bg-white p-1;
+    border-color: var(--portal-border);
   }
 
   .apple-seg-btn {
-    @apply px-3 sm:px-3.5 py-1.5 rounded-[9.5px] text-[12.5px] sm:text-[13px] font-medium transition-all duration-200 text-[#6E6E73] hover:text-[#1D1D1F] whitespace-nowrap shrink-0;
+    @apply shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors;
+    color: var(--portal-muted);
+  }
+  .apple-seg-btn:hover { background: var(--portal-tint); }
+  .apple-seg-btn-active, .apple-seg-btn-active:hover {
+    background: var(--portal-green);
+    color: white;
   }
 
-  .apple-seg-btn-active {
-    @apply bg-white text-[#1D1D1F];
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+  .apple-btn-primary, .apple-btn-dark, .apple-btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md border px-3.5 py-2 text-sm font-semibold leading-snug transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
-
   .apple-btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] text-white text-[13px] font-medium transition-all duration-200 disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap;
-    box-shadow:
-      0 1px 2px rgba(0, 113, 227, 0.25),
-      0 6px 16px -4px rgba(0, 113, 227, 0.32),
-      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    border-color: transparent;
+    background: var(--portal-green);
+    color: white;
   }
-
+  .apple-btn-primary:hover { background: #074f3e; }
   .apple-btn-dark {
-    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#1D1D1F] hover:bg-[#2C2C2E] active:scale-[0.98] text-white text-[13px] font-medium transition-all duration-200 disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap;
-    box-shadow:
-      0 2px 8px rgba(0, 0, 0, 0.14),
-      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    border-color: transparent;
+    background: #244638;
+    color: white;
   }
-
+  .apple-btn-dark:hover { background: #183729; }
   .apple-btn-secondary {
-    @apply inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F5F5F7]/90 hover:bg-[#E8E8ED] active:scale-[0.98] text-[#1D1D1F] text-[13px] font-medium transition-all duration-200 border border-black/[0.06] disabled:opacity-45 whitespace-nowrap;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    border-color: var(--portal-border);
+    background: white;
+    color: var(--portal-green);
   }
+  .apple-btn-secondary:hover { background: var(--portal-tint); }
 
   .apple-input {
-    @apply w-full px-3.5 py-2 rounded-xl bg-[#F5F5F7]/90 border border-black/[0.04] focus:bg-white focus:border-[#0071E3]/45 focus:ring-4 focus:ring-[#0071E3]/10 text-[13px] text-[#1D1D1F] placeholder-[#86868B] transition-all outline-none min-w-0;
+    @apply min-w-0 w-full rounded-md border px-3 py-2 text-sm transition-colors;
+    background: #fafbf8;
+    color: var(--portal-ink);
+    border-color: #c5d5c9;
   }
-
+  .apple-input:focus {
+    outline: 2px solid #8cbaa2;
+    outline-offset: 1px;
+    border-color: var(--portal-green);
+    background: white;
+  }
+  .apple-input::placeholder { color: #64766b; }
   .apple-badge {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium tracking-tight whitespace-nowrap;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded px-2 py-1 text-xs font-medium;
   }
 }
 
@@ -227,46 +228,30 @@ body {
   animation: pulse-ring 2s infinite;
 }
 
-/* Refined Cupertino Leaflet Popups & Controls */
+/* The map's floating controls share the same surfaces as the project forms. */
 .leaflet-popup-content-wrapper {
-  background: rgba(255, 255, 255, 0.95) !important;
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-radius: 20px !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16) !important;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  padding: 3px !important;
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid var(--portal-border);
+  box-shadow: 0 6px 24px #17392e24;
+  padding: 3px;
 }
-.leaflet-popup-content {
-  margin: 10px 12px !important;
-}
-.leaflet-popup-tip {
-  background: rgba(255, 255, 255, 0.95) !important;
-}
-.leaflet-control-zoom {
-  border: none !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12) !important;
-  border-radius: 14px !important;
+.leaflet-popup-content { margin: 10px 12px; }
+.leaflet-container .leaflet-control-zoom {
+  border: 1px solid var(--portal-border);
+  border-radius: 6px;
   overflow: hidden;
+  box-shadow: 0 2px 6px #17392e18;
 }
 .leaflet-control-zoom a {
-  background: rgba(255, 255, 255, 0.88) !important;
-  backdrop-filter: blur(14px);
-  color: #1d1d1f !important;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06) !important;
-  font-weight: 500 !important;
+  color: var(--portal-green);
+  background: #fff;
 }
-.leaflet-control-attribution {
-  background: rgba(255, 255, 255, 0.65) !important;
-  backdrop-filter: blur(8px);
-  border-radius: 8px 0 0 0;
-  font-size: 9.5px !important;
-  color: #6e6e73 !important;
-}
-@media (max-width: 639px) {
-  .leaflet-control-attribution {
-    display: none !important;
-  }
+.leaflet-container .leaflet-control-attribution {
+  max-width: 100%;
+  font-size: 10px;
+  color: var(--portal-ink);
+  background: #fffffff0;
 }
 
 /* Vue Transitions */
@@ -318,5 +303,16 @@ body {
   }
   body {
     background: #ffffff !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .live-dot-red { animation: none; }
+  .page-enter-active, .page-leave-active,
+  .fade-enter-active, .fade-leave-active,
+  .slide-right-enter-active, .slide-right-leave-active,
+  .slide-up-enter-active, .slide-up-leave-active {
+    transition: none;
   }
 }
