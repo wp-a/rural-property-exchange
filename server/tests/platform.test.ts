@@ -13,6 +13,77 @@ async function reqJson(baseUrl: string, method: string, path: string, body?: unk
   return { status: res.status, data };
 }
 
+test('public projects and notices are filtered, paged and read-only', async () => {
+  const { server, db, wss } = buildServer(':memory:');
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const { port } = server.address() as { port: number };
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    const expiresAt = '2020-01-01T00:00:00.000Z';
+    db.prepare('UPDATE listings SET auction_end_time = ? WHERE id = ?').run(expiresAt, 'L-2026-102');
+    db.prepare("UPDATE listings SET status = 'pending_audit' WHERE id = ?").run('L-2026-104');
+    db.prepare("UPDATE listings SET status = 'rejected' WHERE id = ?").run('L-2026-103');
+
+    const firstResponse = await fetch(`${baseUrl}/api/public/projects?page=invalid`);
+    assert.equal(firstResponse.status, 200);
+    const first = await firstResponse.json();
+    assert.deepEqual(Object.keys(first).sort(), ['page', 'pageSize', 'projects', 'total']);
+    assert.equal(first.page, 1);
+    assert.equal(first.pageSize, 12);
+    assert.equal(first.total, 3);
+    assert.equal(first.projects.length, 3);
+    const expectedFields = [
+      'id', 'code', 'title', 'category', 'region_name', 'village_name', 'area_mu', 'lease_years',
+      'trade_mode', 'status', 'start_price', 'current_price', 'deposit_amount', 'deposit_deadline',
+      'auction_end_time', 'created_at',
+    ].sort();
+    assert.deepEqual(Object.keys(first.projects[0]).sort(), expectedFields);
+
+    const filters = new URLSearchParams({
+      keyword: 'NCJY-202609-088',
+      category: '水面养殖权',
+      region: '莱芜区',
+      status: 'deal_closed',
+    });
+    const results = await reqJson(baseUrl, 'GET', `/api/public/projects?${filters}`);
+    assert.equal(results.status, 200);
+    assert.equal(results.data.total, 1);
+    assert.equal(results.data.projects[0].id, 'L-2026-105');
+    filters.set('page', '2');
+    const next = await reqJson(baseUrl, 'GET', `/api/public/projects?${filters}`);
+    assert.equal(next.status, 200);
+    assert.equal(next.data.total, 1);
+    assert.deepEqual(next.data.projects, []);
+
+    const detail = await reqJson(baseUrl, 'GET', '/api/public/projects/L-2026-102');
+    assert.equal(detail.status, 200);
+    assert.deepEqual(Object.keys(detail.data.project).sort(), expectedFields);
+    assert.equal(detail.data.project.auction_end_time, expiresAt);
+    assert.equal(db.prepare('SELECT auction_end_time FROM listings WHERE id = ?').get('L-2026-102')?.auction_end_time, expiresAt);
+    for (const id of ['L-2026-103', 'L-2026-104', 'unavailable']) {
+      assert.equal((await reqJson(baseUrl, 'GET', `/api/public/projects/${id}`)).status, 404);
+    }
+
+    const notices = await reqJson(baseUrl, 'GET', '/api/public/notices');
+    assert.equal(notices.status, 200);
+    assert.deepEqual(notices.data.notices.map((notice: { id: string }) => notice.id), ['ART-04']);
+    const noticeFields = ['id', 'type', 'title', 'category', 'summary', 'published_at'];
+    assert.deepEqual(Object.keys(notices.data.notices[0]).sort(), noticeFields.sort());
+
+    const notice = await reqJson(baseUrl, 'GET', '/api/public/notices/ART-04');
+    assert.equal(notice.status, 200);
+    assert.deepEqual(Object.keys(notice.data.notice).sort(), [...noticeFields, 'content'].sort());
+    assert.ok(notice.data.notice.content.length > 0);
+    assert.equal((await reqJson(baseUrl, 'GET', '/api/public/notices/ART-03')).status, 404);
+    assert.equal((await reqJson(baseUrl, 'GET', '/api/public/notices/unavailable')).status, 404);
+  } finally {
+    wss.close();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+  }
+});
+
 test('Rural Property & Relocation Exchange Platform E2E Workflow', async () => {
   const { server, db, wss } = buildServer(':memory:');
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));

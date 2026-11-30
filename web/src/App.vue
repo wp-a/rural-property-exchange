@@ -16,8 +16,12 @@ import {
   Settings,
   FileText,
   BarChart3,
+  Megaphone,
+  ListChecks,
+  SearchCheck,
 } from 'lucide-vue-next';
 import { apiGet, connectRealtime, onRealtime } from './api/client';
+import { getPublicProjects } from './api/publicPortal';
 import { loadUsersAndSummary, markNotificationRead, refreshWorkbenchSummary, sessionState, showToast, switchRoleUser } from './stores/session';
 import Sub2ApiHubDrawer from './components/Sub2ApiHubDrawer.vue';
 
@@ -36,7 +40,7 @@ const searchState = ref<'loading' | 'ready' | 'error'>('loading');
 let searchRequest = 0;
 let desktopLayout: MediaQueryList | undefined;
 const spotlightQuery = ref('');
-const spotlightPool = ref<any[]>([]);
+const spotlightPool = ref<{ id: string; tag: string; title: string; sub: string; to: string }[]>([]);
 const spotlightIdx = ref(0);
 const wsConnected = ref(false);
 
@@ -48,7 +52,10 @@ const sub2apiStatus = ref<any>({
 
 const navItems = [
   { path: '/', label: '项目大厅', short: '大厅', desc: 'GIS 地图与挂牌检索', icon: Compass },
-  { path: '/bidding/L-2026-102', label: '竞价中心', short: '竞价', desc: '实时报价与阶梯走势', icon: Gavel },
+  { path: '/projects', label: '交易项目', short: '项目', desc: '挂牌列表与项目详情', icon: SearchCheck },
+  { path: '/auctions', label: '竞价中心', short: '竞价', desc: '查询竞价项目与截止时间', icon: Gavel },
+  { path: '/results', label: '成交结果', short: '成交', desc: '查询已成交项目', icon: ListChecks },
+  { path: '/notices', label: '交易公告', short: '公告', desc: '查询平台公告', icon: Megaphone },
   { path: '/property', label: '我的产权', short: '产权', desc: '档案、鉴证与抵押融资', icon: FolderKanban },
   { path: '/relocation', label: '回建房联审', short: '联审', desc: '村区市三级审批与公示', icon: FileCheck2 },
   { path: '/admin', label: '交易管理', short: '管理', desc: '保证金、签章与拓扑核验', icon: Settings },
@@ -56,23 +63,24 @@ const navItems = [
   { path: '/bigscreen', label: '态势看板', short: '看板', desc: '全域数据与空间驾驶舱', icon: BarChart3 },
 ];
 
-const mobilePrimaryTabs = navItems.slice(0, 4);
+const mobilePrimaryTabs = navItems.filter((item) => ['/', '/projects', '/auctions', '/results'].includes(item.path));
 const isSecondaryRouteActive = computed(() =>
-  ['/admin', '/ai-butler', '/bigscreen'].some((prefix) => route.path.startsWith(prefix))
+  navItems.some((item) => !mobilePrimaryTabs.includes(item) && isRouteActive(item.path))
 );
 
 const unreadCount = computed(() => sessionState.notifications.filter((n) => !n.is_read).length);
 
-const filteredSpotlight = computed(() => {
-  const q = spotlightQuery.value.trim().toLowerCase();
-  if (!q) return spotlightPool.value.slice(0, 7);
-  return spotlightPool.value
-    .filter((item) => item.title.toLowerCase().includes(q) || item.sub.toLowerCase().includes(q) || item.tag.toLowerCase().includes(q))
-    .slice(0, 8);
-});
-
-watch(spotlightQuery, () => {
+watch([showSpotlight, spotlightQuery], ([open, query], _, onCleanup) => {
+  if (!open) return;
+  const controller = new AbortController();
   spotlightIdx.value = 0;
+  spotlightPool.value = [];
+  searchState.value = 'loading';
+  const timer = window.setTimeout(() => loadSpotlight(query, controller.signal), 180);
+  onCleanup(() => {
+    window.clearTimeout(timer);
+    controller.abort();
+  });
 });
 
 watch(() => route.path, () => {
@@ -83,6 +91,7 @@ watch(() => route.path, () => {
 
 function isRouteActive(itemPath: string) {
   if (itemPath === '/') return route.path === '/';
+  if (itemPath === '/auctions' && /^\/bidding(?:\/|$)/.test(route.path)) return true;
   const section = '/' + itemPath.split('/')[1];
   return route.path === section || route.path.startsWith(section + '/');
 }
@@ -94,38 +103,32 @@ function openHub(tab: 'chat' | 'channel') {
   showSub2ApiHub.value = true;
 }
 
-async function openSpotlightModal() {
+function openSpotlightModal() {
   moduleDialog.value?.close();
   showNotifDrawer.value = false;
   if (!searchDialog.value?.open) searchDialog.value?.showModal();
   showSpotlight.value = true;
   searchInput.value?.focus();
   spotlightQuery.value = '';
-  spotlightIdx.value = 0;
-  spotlightPool.value = [];
-  searchState.value = 'loading';
+}
+
+async function loadSpotlight(query: string, signal: AbortSignal) {
   const request = ++searchRequest;
   try {
-    const [ov, rc] = await Promise.all([apiGet('/api/portal/overview'), apiGet('/api/relocation/cases')]);
-    const listItems = (ov.listings || []).map((l: any) => ({
+    const params = new URLSearchParams();
+    if (query.trim()) params.set('keyword', query.trim());
+    const { projects } = await getPublicProjects(params, signal);
+    if (signal.aborted || request !== searchRequest) return;
+    spotlightPool.value = projects.slice(0, 8).map((l) => ({
       id: l.id,
       tag: '交易标的',
       title: l.title,
       sub: `${l.code} · ${l.region_name} · ¥${Number(l.current_price).toLocaleString()}`,
-      to: `/bidding/${l.id}`,
+      to: `/projects/${encodeURIComponent(l.id)}`,
     }));
-    const caseItems = (rc.cases || []).map((c: any) => ({
-      id: c.id,
-      tag: '回建房鉴证',
-      title: `${c.village_name} ${c.house_address}`,
-      sub: `${c.case_no} · 出让人 ${c.applicant_name}`,
-      to: '/relocation',
-    }));
-    if (request !== searchRequest) return;
-    spotlightPool.value = [...listItems, ...caseItems];
     searchState.value = 'ready';
   } catch {
-    if (request === searchRequest) searchState.value = 'error';
+    if (!signal.aborted && request === searchRequest) searchState.value = 'error';
   }
 }
 
@@ -163,16 +166,16 @@ function onGlobalKeydown(e: KeyboardEvent) {
     else openSpotlightModal();
     return;
   }
-  if (showSpotlight.value && e.target === searchInput.value) {
+  if (showSpotlight.value && e.target === searchInput.value && !e.isComposing) {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      spotlightIdx.value = Math.min(Math.max(0, filteredSpotlight.value.length - 1), spotlightIdx.value + 1);
+      spotlightIdx.value = Math.min(Math.max(0, spotlightPool.value.length - 1), spotlightIdx.value + 1);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       spotlightIdx.value = Math.max(0, spotlightIdx.value - 1);
-    } else if (e.key === 'Enter' && filteredSpotlight.value[spotlightIdx.value]) {
+    } else if (e.key === 'Enter' && spotlightPool.value[spotlightIdx.value]) {
       e.preventDefault();
-      jumpSpotlight(filteredSpotlight.value[spotlightIdx.value]);
+      jumpSpotlight(spotlightPool.value[spotlightIdx.value]);
     }
   }
   if (e.key === 'Escape' && showNotifDrawer.value) {
@@ -245,7 +248,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <nav aria-label="门户导航" class="hidden bg-[#08644d] xl:block">
-        <div class="mx-auto grid max-w-[1400px] grid-cols-7 px-5">
+        <div class="mx-auto grid max-w-[1400px] grid-cols-10 px-5">
           <RouterLink v-for="item in navItems" :key="item.path" :to="item.path"
             :aria-current="isRouteActive(item.path) ? 'page' : undefined"
             class="flex h-[46px] items-center justify-center border-b-[3px] border-transparent pt-[3px] text-sm text-white hover:bg-white/10 focus-visible:outline-white"
@@ -287,10 +290,10 @@ onBeforeUnmount(() => {
         </div>
         <div class="relative">
           <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#536b5e]" />
-          <input ref="searchInput" v-model="spotlightQuery" type="search" autocomplete="off" aria-label="检索项目或联审案件" autofocus placeholder="搜索挂牌项目、村镇或联审案件" class="apple-input pl-9" />
+          <input ref="searchInput" v-model="spotlightQuery" type="search" autocomplete="off" aria-label="检索交易项目" autofocus placeholder="搜索项目名称、编号或村镇" class="apple-input pl-9" />
         </div>
         <div class="mt-3 max-h-[50dvh] space-y-1 overflow-y-auto">
-          <button v-for="(item, i) in filteredSpotlight" :key="item.id" @click="jumpSpotlight(item)" @mouseenter="spotlightIdx = i" @focus="spotlightIdx = i"
+          <button v-for="(item, i) in spotlightPool" :key="item.id" @click="jumpSpotlight(item)" @mouseenter="spotlightIdx = i" @focus="spotlightIdx = i"
             :class="spotlightIdx === i ? 'bg-[#eaf4ed]' : 'hover:bg-[#f5f8f4]'" class="flex w-full items-center justify-between gap-2 rounded-md p-2.5 text-left">
             <span class="min-w-0">
               <span class="block truncate text-sm font-medium">{{ item.title }}</span>
@@ -298,8 +301,8 @@ onBeforeUnmount(() => {
             </span>
             <ArrowUpRight class="h-4 w-4 shrink-0 text-[#08644d]" />
           </button>
-          <p v-if="!filteredSpotlight.length" class="p-5 text-center text-sm text-[#536b5e]" role="status">
-            {{ searchState === 'loading' ? '正在加载…' : searchState === 'error' ? '检索暂不可用，请稍后重新打开。' : '没有匹配的挂牌项目或联审案件' }}
+          <p v-if="!spotlightPool.length" class="p-5 text-center text-sm text-[#536b5e]" role="status">
+            {{ searchState === 'loading' ? '正在加载…' : searchState === 'error' ? '检索暂不可用，请稍后重新打开。' : '没有匹配的交易项目' }}
           </p>
         </div>
         <p class="mt-3 hidden border-t border-[#dce6de] pt-2 text-xs text-[#536b5e] sm:block">↑↓ 选择　Enter 打开　Esc 关闭</p>

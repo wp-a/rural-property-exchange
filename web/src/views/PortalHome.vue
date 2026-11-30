@@ -19,8 +19,8 @@ import {
   FileCheck2,
   RotateCcw,
 } from 'lucide-vue-next';
-import { apiGet, apiPost } from '../api/client';
-import { sessionState, showToast, refreshWorkbenchSummary } from '../stores/session';
+import { apiGet } from '../api/client';
+import { sessionState } from '../stores/session';
 import GisMapPanel from '../components/GisMapPanel.vue';
 import Parcel3DModal from '../components/Parcel3DModal.vue';
 import AnimatedNumber from '../components/AnimatedNumber.vue';
@@ -51,7 +51,7 @@ let marketLayout: MediaQueryList | undefined;
 let overviewRequest = 0;
 
 const services = [
-  { to: '/bidding/L-2026-102', icon: Gavel, title: '竞价大厅', detail: '查看实时出价' },
+  { to: '/auctions', icon: Gavel, title: '竞价大厅', detail: '查看竞价状态与时间' },
   { to: '/relocation', icon: FileCheck2, title: '回建房联审', detail: '提交鉴证申请' },
   { to: '/property', icon: FolderOpen, title: '产权工作台', detail: '查看档案与待办' },
   { to: '/ai-butler', icon: ClipboardList, title: '材料与合同', detail: '查看要件和合同示范' },
@@ -143,18 +143,8 @@ async function openArticle(article: any) {
   articleDialog.value?.showModal();
 }
 
-async function handleQuickEnroll(item: any) {
-  if (item.status === 'bidding') {
-    router.push(`/bidding/${item.id}`);
-    return;
-  }
-  const res = await apiPost(`/api/listings/${item.id}/enroll`, {
-    userId: sessionState.currentUser.id,
-    userName: sessionState.currentUser.name,
-  });
-  await refreshWorkbenchSummary();
-  showToast(res.existed ? '已登记报名，正在进入标的详情' : `报名已受理，应缴保证金 ¥${Number(res.depositAmount).toLocaleString()}`);
-  router.push(`/bidding/${item.id}`);
+function projectPath(id: string) {
+  return `/projects/${encodeURIComponent(id)}`;
 }
 
 const modeLabels: Record<string, string> = {
@@ -196,20 +186,20 @@ onBeforeUnmount(() => marketLayout?.removeEventListener('change', updateMarketLa
         <p class="mt-3 text-[14px] leading-relaxed text-[#e6efe8] sm:text-base">
           查找挂牌项目、参加线上竞价，办理回建房鉴证。
         </p>
-        <a href="#trade-market" class="mt-5 inline-flex min-h-11 items-center gap-2 rounded-md bg-[#f4dfaa] px-4 text-sm font-semibold text-[#17352a] hover:bg-[#fff0c7] sm:mt-6">
+        <RouterLink to="/projects" class="mt-5 inline-flex min-h-11 items-center gap-2 rounded-md bg-[#f4dfaa] px-4 text-sm font-semibold text-[#17352a] hover:bg-[#fff0c7] sm:mt-6">
           浏览交易项目 <ArrowRight class="h-4 w-4" aria-hidden="true" />
-        </a>
+        </RouterLink>
       </div>
       <span class="absolute bottom-3 right-4 text-[11px] text-white drop-shadow-md sm:bottom-4 sm:right-5">广西龙脊梯田 · 风光示意</span>
     </section>
 
-    <div v-if="latestNotice" class="flex items-start gap-3 rounded-lg border border-[#d9e7de] bg-[#edf5ef] px-4 py-3 sm:items-center sm:px-5">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[#d9e7de] bg-[#edf5ef] px-4 py-3 sm:px-5">
       <Megaphone class="mt-0.5 h-4 w-4 shrink-0 text-[#0a664d] sm:mt-0" aria-hidden="true" />
       <span class="shrink-0 text-sm font-semibold text-[#0a664d]">交易公告</span>
-      <button type="button" @click="openArticle(latestNotice)" class="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-sm text-left text-sm text-[#24483a] hover:text-[#08644d] hover:underline">
+      <RouterLink v-if="latestNotice" :to="`/notices/${encodeURIComponent(latestNotice.id)}`" class="flex min-w-0 flex-1 items-center gap-2 rounded-sm text-sm text-[#24483a] hover:underline">
         <span class="min-w-0 sm:truncate">{{ latestNotice.title }}</span>
-        <ChevronRight class="h-4 w-4 shrink-0" aria-hidden="true" />
-      </button>
+      </RouterLink>
+      <RouterLink to="/notices" class="ml-auto inline-flex min-h-9 items-center gap-1 whitespace-nowrap text-sm font-semibold text-[#08644d] hover:underline">全部公告 <ChevronRight class="h-4 w-4" aria-hidden="true" /></RouterLink>
     </div>
 
     <section aria-labelledby="portal-services-title" class="portal-panel">
@@ -322,7 +312,7 @@ onBeforeUnmount(() => marketLayout?.removeEventListener('change', updateMarketLa
             :highlight-unpaid-alert="true"
             :focus-coords="focusCoords"
             height-class="h-[355px] sm:h-[420px] lg:h-[490px]"
-            @quick-enroll="handleQuickEnroll"
+            @quick-enroll="(item) => router.push(projectPath(item.id))"
             @open3d="(item) => (active3dParcel = item)"
             @select-listing="(item) => (selectedCardId = item.id)"
           />
@@ -360,7 +350,7 @@ onBeforeUnmount(() => marketLayout?.removeEventListener('change', updateMarketLa
             </div>
 
             <h3 class="mt-2 text-[15px] font-semibold leading-snug sm:text-base">
-              <RouterLink :to="`/bidding/${item.id}`" class="hover:text-[#08644d] hover:underline">{{ item.title }}</RouterLink>
+              <RouterLink :to="projectPath(item.id)" class="hover:text-[#08644d] hover:underline">{{ item.title }}</RouterLink>
             </h3>
 
             <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-[#6E6E73] mt-2 tabular-nums">
@@ -390,8 +380,8 @@ onBeforeUnmount(() => marketLayout?.removeEventListener('change', updateMarketLa
                 <button type="button" @click="active3dParcel = item" class="portal-secondary portal-icon-action" aria-label="三维宗地高程模型" title="三维宗地高程模型">
                   <Box class="w-4 h-4" aria-hidden="true" />
                 </button>
-                <RouterLink :to="`/bidding/${item.id}`" class="portal-action portal-item-action">
-                  <span>{{ item.status === 'bidding' ? '参与竞价' : '查看详情' }}</span>
+                <RouterLink :to="projectPath(item.id)" class="portal-action portal-item-action">
+                  <span>{{ item.status === 'deal_closed' ? '查看成交结果' : '查看详情' }}</span>
                 </RouterLink>
               </div>
             </div>
@@ -495,7 +485,7 @@ onBeforeUnmount(() => marketLayout?.removeEventListener('change', updateMarketLa
       :listing="quickLookListing"
       @close="quickLookListing = null"
       @open3d="(it) => { quickLookListing = null; active3dParcel = it; }"
-      @enter-hall="(it) => { quickLookListing = null; router.push(`/bidding/${it.id}`); }"
+      @enter-hall="(it) => { quickLookListing = null; router.push(projectPath(it.id)); }"
     />
 
     <dialog ref="articleDialog" aria-labelledby="portal-article-title" class="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-xl bg-white p-0 text-[#17352a] shadow-2xl backdrop:bg-black/40" @click.self="articleDialog?.close()" @close="activeArticle = null">

@@ -11,6 +11,11 @@ const router = createRouter({
   },
   routes: [
     { path: '/', component: () => import('./views/PortalHome.vue') },
+    { path: '/projects', component: () => import('./views/PublicProjects.vue') },
+    { path: '/projects/:id', component: () => import('./views/PublicProjectDetail.vue') },
+    { path: '/auctions', component: () => import('./views/PublicProjects.vue') },
+    { path: '/results', component: () => import('./views/PublicProjects.vue') },
+    { path: '/notices/:id?', component: () => import('./views/PublicNotices.vue') },
     { path: '/bidding/:id?', component: () => import('./views/BiddingHall.vue') },
     { path: '/property', component: () => import('./views/PropertyBench.vue') },
     { path: '/admin', component: () => import('./views/AdminBench.vue') },

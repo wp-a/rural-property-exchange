@@ -6,6 +6,7 @@ import { auditScenarioMaterials, generateSmartContractHtml, GOV_SEAL_SYSTEMS, TW
 import { buildCertificatePayload, summarizeCoords } from '../services/certService.js';
 import { createSub2ApiRouter } from './sub2apiRoutes.js';
 import { createComplianceRouter } from './complianceRoutes.js';
+import { createPublicRouter } from './publicRoutes.js';
 
 export type WsBroadcaster = (event: string, payload: unknown) => void;
 
@@ -15,6 +16,7 @@ function uid(prefix: string): string {
 
 export function createApiRouter(db: DatabaseSync, broadcast: WsBroadcaster): Router {
   const router = Router();
+  router.use('/public', createPublicRouter(db));
   router.use(createSub2ApiRouter(db));
   router.use(createComplianceRouter(db));
 

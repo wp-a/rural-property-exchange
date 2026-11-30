@@ -160,7 +160,7 @@ const stepIndex = computed(() => {
             <span>三维宗地模型</span>
           </button>
           <button @click="emit('enterHall', listing)" class="apple-btn-primary flex-1">
-            <span>{{ listing.status === 'bidding' ? '进入竞价大厅' : '办理报名/详情' }}</span>
+            <span>查看项目详情</span>
             <ArrowRight class="w-4 h-4" />
           </button>
         </div>
