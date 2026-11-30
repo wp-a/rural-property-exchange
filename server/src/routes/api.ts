@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { computeAreaMu, detectSpatialConflicts, parsePolygon, renderParcelBoundarySvg } from '../services/gisService.js';
 import { auditScenarioMaterials, generateSmartContractHtml, GOV_SEAL_SYSTEMS, TWELVE_SCENARIOS } from '../services/aiButler.js';
 import { buildCertificatePayload, summarizeCoords } from '../services/certService.js';
+import { isTradeMode, TRADE_MODE_SQL_VALUES } from '../services/tradeModes.js';
 import { createSub2ApiRouter } from './sub2apiRoutes.js';
 import { createComplianceRouter } from './complianceRoutes.js';
 import { createPublicRouter } from './publicRoutes.js';
@@ -125,7 +126,7 @@ export function createApiRouter(db: DatabaseSync, broadcast: WsBroadcaster): Rou
         (SELECT COUNT(*) FROM bids b WHERE b.listing_id = l.id) as bid_count
       FROM listings l
       JOIN parcels p ON p.id = l.parcel_id
-      WHERE 1=1
+      WHERE l.trade_mode IN (${TRADE_MODE_SQL_VALUES})
     `;
     const params: any[] = [];
     if (keyword) {
@@ -183,6 +184,7 @@ export function createApiRouter(db: DatabaseSync, broadcast: WsBroadcaster): Rou
          FROM (
            SELECT l.region_name, l.current_price, l.area_mu, p.center_lng, p.center_lat
            FROM listings l JOIN parcels p ON p.id = l.parcel_id
+           WHERE l.trade_mode IN (${TRADE_MODE_SQL_VALUES})
          )
          GROUP BY region_name
          ORDER BY totalAmount DESC`
@@ -197,6 +199,7 @@ export function createApiRouter(db: DatabaseSync, broadcast: WsBroadcaster): Rou
                 ROUND(SUM(area_mu), 2) as totalAreaMu,
                 ROUND(SUM(current_price), 2) as totalAmount
          FROM listings
+         WHERE trade_mode IN (${TRADE_MODE_SQL_VALUES})
          GROUP BY category
          ORDER BY totalAmount DESC
          LIMIT 10`
@@ -206,7 +209,9 @@ export function createApiRouter(db: DatabaseSync, broadcast: WsBroadcaster): Rou
     const modeStats = db
       .prepare(
         `SELECT trade_mode as mode, COUNT(*) as count, ROUND(SUM(current_price), 2) as totalAmount
-         FROM listings GROUP BY trade_mode`
+         FROM listings
+         WHERE trade_mode IN (${TRADE_MODE_SQL_VALUES})
+         GROUP BY trade_mode`
       )
       .all();
 
@@ -366,7 +371,11 @@ export function createApiRouter(db: DatabaseSync, broadcast: WsBroadcaster): Rou
 
   // ==================== 3. 项目发布、快速报名、保证金管理与实时电子竞价 (第16/21/29-37/64/65项) ====================
   router.post('/listings', (req: Request, res: Response) => {
-    const { title, parcelId, category, tradeMode, sellerId, sellerName, leaseYears, startPrice, reservePrice, bidStep, depositAmount } = req.body || {};
+    const { title, parcelId, category, tradeMode = 'auction', sellerId, sellerName, leaseYears, startPrice, reservePrice, bidStep, depositAmount } = req.body || {};
+    if (!isTradeMode(tradeMode)) {
+      res.status(400).json({ error: '请选择有效的交易方式' });
+      return;
+    }
     const parcel = db.prepare('SELECT * FROM parcels WHERE id = ?').get(parcelId) as any;
     if (!parcel) {
       res.status(404).json({ error: '关联 GIS 宗地不存在' });
@@ -391,7 +400,7 @@ export function createApiRouter(db: DatabaseSync, broadcast: WsBroadcaster): Rou
       title || `${parcel.region_name}${parcel.title}公开交易项目`,
       parcel.id,
       category || parcel.category,
-      tradeMode || 'auction',
+      tradeMode,
       parcel.region_code,
       parcel.region_name,
       sellerId || parcel.owner_id,

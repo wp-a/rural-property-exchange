@@ -86,7 +86,12 @@ async function initDashboard() {
 
   if (modeChartEl.value) {
     c2 = echarts.init(modeChartEl.value);
-    const nameMap: Record<string, string> = { auction: '电子竞价', agreement: '协议流转', pre_listing: '预挂牌' };
+    const nameMap = new Map([['auction', '电子竞价'], ['agreement', '协议流转'], ['pre_listing', '预挂牌']]);
+    const modeData = (analytics.value.modeStats || []).flatMap((row: { mode: string; totalAmount: number }) => {
+      const name = nameMap.get(row.mode);
+      if (!name || !Number.isFinite(row.totalAmount)) return [];
+      return [{ name, value: Number((row.totalAmount / 10000).toFixed(1)) }];
+    });
     c2.setOption({
       color: ['#08644d', '#6caf94', '#ccab65'],
       tooltip: {
@@ -104,10 +109,7 @@ async function initDashboard() {
           center: ['50%', '43%'],
           itemStyle: { borderRadius: 4, borderColor: '#ffffff', borderWidth: 2 },
           label: { show: false },
-          data: (analytics.value.modeStats || []).map((m: any) => ({
-            name: nameMap[m.mode] || m.mode,
-            value: Number((m.totalAmount / 10000).toFixed(1)),
-          })),
+          data: modeData,
         },
       ],
     });

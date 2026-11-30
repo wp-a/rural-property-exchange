@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { DatabaseSync } from 'node:sqlite';
+import { TRADE_MODE_SQL_VALUES } from '../services/tradeModes.js';
 
 const PAGE_SIZE = 12;
 const projectFields = `
@@ -10,6 +11,7 @@ const projectFields = `
 const publicProjects = `
   FROM listings l JOIN parcels p ON p.id = l.parcel_id
   WHERE l.status IN ('pre_public', 'enrolling', 'bidding', 'deal_closed')
+    AND l.trade_mode IN (${TRADE_MODE_SQL_VALUES})
 `;
 const noticeFields = 'id, type, title, category, summary, published_at';
 

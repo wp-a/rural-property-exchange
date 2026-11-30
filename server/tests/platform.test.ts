@@ -242,3 +242,48 @@ test('Rural Property & Relocation Exchange Platform E2E Workflow', async () => {
     db.close();
   }
 });
+
+test('unsupported trade modes cannot be published or included in public statistics', async () => {
+  const { server, db, wss } = buildServer(':memory:');
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const { port } = server.address() as { port: number };
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const countListings = () => db.prepare('SELECT COUNT(*) AS total FROM listings').get()?.total;
+
+  try {
+    const before = countListings();
+    for (const tradeMode of ['unsupported-mode', '', null, 1]) {
+      const result = await reqJson(baseUrl, 'POST', '/api/listings', {
+        parcelId: 'P-2026-001', title: '交易方式校验测试', tradeMode,
+      });
+      assert.equal(result.status, 400);
+    }
+    assert.equal(countListings(), before);
+
+    const created = await reqJson(baseUrl, 'POST', '/api/listings', {
+      parcelId: 'P-2026-001', title: '默认交易方式测试',
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.data.status, 'bidding');
+
+    db.prepare('UPDATE listings SET trade_mode = ? WHERE id IN (?, ?)').run(
+      'unsupported-mode', 'L-2026-102', 'L-2026-103',
+    );
+    const overview = (await reqJson(baseUrl, 'GET', '/api/portal/overview')).data;
+    assert.equal(overview.listings.length, 4);
+    assert.deepEqual(overview.analytics.modeStats.map((row: {mode: string}) => row.mode).sort(), ['auction', 'pre_listing']);
+    assert.equal(overview.analytics.regionStats.reduce((count: number, row: {projectCount: number}) => count + row.projectCount, 0), 4);
+    assert.equal(overview.analytics.categoryRanking.reduce((count: number, row: {dealCount: number}) => count + row.dealCount, 0), 4);
+
+    const publicList = (await reqJson(baseUrl, 'GET', '/api/public/projects')).data;
+    assert.equal(publicList.total, 4);
+    assert.equal((await reqJson(baseUrl, 'GET', '/api/public/projects/L-2026-102')).status, 404);
+    const newProject = await reqJson(baseUrl, 'GET', `/api/public/projects/${created.data.id}`);
+    assert.equal(newProject.data.project.trade_mode, 'auction');
+    assert.equal(db.prepare('SELECT trade_mode FROM listings WHERE id = ?').get('L-2026-102')?.trade_mode, 'unsupported-mode');
+  } finally {
+    wss.close();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+  }
+});

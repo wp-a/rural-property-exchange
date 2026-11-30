@@ -222,8 +222,8 @@ function renderOverlays() {
         }
         const badge = L.divIcon({
           className: 'gis-pin-label',
-          html: `<div style="background:rgba(20,20,23,0.84);backdrop-filter:blur(10px);color:#fff;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,0.24);border:1px solid rgba(255,255,255,0.2);display:inline-flex;align-items:center;gap:5px;">
-            <span style="width:7px;height:7px;border-radius:99px;background:${color};display:inline-block;"></span>
+          html: `<div class="gis-pin-chip">
+            <span class="gis-pin-dot" style="background:${color}" aria-hidden="true"></span>
             <span>${item.region_name || ''} · ${item.area_mu}亩</span>
           </div>`,
           iconSize: [110, 24],
@@ -400,6 +400,12 @@ onBeforeUnmount(() => {
 }
 .map-tool[aria-pressed="true"] {
   @apply bg-[#08644d] text-white;
+}
+.civic-map :deep(.gis-pin-chip) {
+  @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#9db6a8] bg-white px-2 py-0.5 text-[11px] font-medium text-[#173d2e];
+}
+.civic-map :deep(.gis-pin-dot) {
+  @apply h-2 w-2 shrink-0 rounded-full;
 }
 .civic-map :deep(.leaflet-popup-content-wrapper) {
   border-radius: 0.5rem;
